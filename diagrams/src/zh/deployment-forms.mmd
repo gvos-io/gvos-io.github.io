@@ -1,0 +1,17 @@
+flowchart TD
+    Q1{"目标容量与可用性"}
+    Q1 -- "演示 / ≤100CPS · 2000 并发" --> S1["docker-compose 单机<br/>RPC 档位 A · NATS 3 节点 R3"]
+    Q1 -- "主力双机 HA" --> S2["compose-ha<br/>PG 主 + 热备 · HTTP 档位 B"]
+    Q1 -- "K8s 集群" --> S3["Helm / 原始清单<br/>DB 外部 · hostNetwork"]
+
+    S2 -- "需要 PG 自动故障切换？" --> Q2{"是"}
+    Q2 -- "是" --> S4["Patroni 参考拓扑<br/>3 节点 + etcd + HAProxy"]
+    Q2 -- "否" --> S2
+
+    S3 -- "多副本 gv-core" --> M["Call-ID 粘性 LB<br/>+ GVOS_REDIS_URL<br/>+ callmeta 远程结算兜底"]
+
+    style S1 fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a
+    style S2 fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+    style S3 fill:#f5f0e8,stroke:#b58a4a,color:#3a2f1d
+    style S4 fill:#f5f0e8,stroke:#b58a4a,color:#3a2f1d
+    style M fill:#fff8e1,stroke:#e0c878,color:#5a4a1f

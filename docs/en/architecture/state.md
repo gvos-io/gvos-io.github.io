@@ -1,6 +1,6 @@
 # State Authority & Multi-Replica
 
-"Who is the single authority for a piece of state" determines the consistency mechanism, failure semantics, and scaling ceiling — the core lens for understanding gvos's architecture.
+"Who is the single authority for a piece of state" determines the consistency mechanism, failure semantics, and scaling ceiling — the core lens for understanding gvos's architecture. How to read the matrix: each row independently answers three questions — where the state lives, how replicas see changes, and what happens when it breaks.
 
 ## State Authority Matrix
 
@@ -17,14 +17,7 @@
 
 ## Multi-Replica: Stickiness First, Remote Settle as Fallback
 
-```
-Call-ID stickiness (primary path)
-  └─ Start/Interim/End of a call always land on the same replica;
-     hot-path call state stays in the local map
-Stickness loss / rolling deploy
-  └─ the peer replica does one remote-settle via Redis callmeta/callsettled
-     (SETNX prevents double charging; 4000-call architecture stress: 0 double settles)
-```
+![Multi-replica stickiness and remote settle](/images/state-replication-en.svg)
 
 Multi-replica clock discipline: a single time source + NTP ±50ms.
 

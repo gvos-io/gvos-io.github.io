@@ -11,35 +11,20 @@ gvos's first design decision is the **control-plane / data-plane split**: signal
 
 ## Component Topology
 
-```
-┌────────────── Management plane (self-built) ──┐
-│  gvos-console (ops console / tenant portal)   │
-│  REST API (gvos-core :8080)                   │
-└──────────────────────┬────────────────────────┘
-┌────────────── Control plane (self-built Go) ──┐
-│ account tree/rates/risk/packages/CDR pipeline │
-│ gvos-asr (ASR bridge) · gvos-migrate          │
-└──────┬────────────────────────────┬──────────┘
-       │ NATS event bus gvos.>      │ HTTP / NATS RPC
-┌──────▼────────────────────────────▼──────────┐
-│ Data plane (open source): Kamailio ×N         │
-│ (signaling/auth/routing) · RTPengine ×M       │
-│ (media forwarding/recording fork; direct mode)│
-└────────────────────────────┬──────────────────┘
-┌────────────────────────────▼──────────────────┐
-│ PostgreSQL (config/ledger/CDR authority,       │
-│ monthly partitions) · NATS (JetStream bus)    │
-│ Redis (runtime authority) · object storage    │
-│ (recording archive) · Prometheus + Grafana    │
-└───────────────────────────────────────────────┘
-```
+![gvos component topology](/images/architecture-overview-en.svg)
+
+Four planes, top to bottom: **management** (gvos-console + REST API) → **control plane** (gv-core ×N running the account/rates/risk/packages/CDR pipeline, with gvos-asr and gvos-migrate as companions) → **data plane** (Kamailio ×N signaling + RTPengine ×M media) → **storage** (PostgreSQL authority + NATS event bus + Redis runtime authority + object storage + observability stack).
 
 ## Technology Choices
 
-- **Kamailio**: 25 years of history and a **native nats module** — OpenSIPS has none; this was a deciding factor
-- **RTPengine**: kernel-mode forwarding + recording fork
-- **Go control plane**: memory safety + the goroutine model, zero framework (stdlib ServeMux)
-- **NATS JetStream** (over Kafka): much lower ops cost; a bridge is added only when a customer mandates Kafka integration
+| Area | Choice | Rejected alternative & why |
+|---|---|---|
+| Signaling | **Kamailio 6.1** | OpenSIPS — no native nats module; a deciding factor |
+| Media | **RTPengine** | kernel-mode forwarding + recording fork, 30k port pool |
+| Control plane | **Go, zero framework** (stdlib ServeMux) | memory safety + goroutines; zero framework = upgrade path unencumbered |
+| Bus | **NATS JetStream** | Kafka — high ops cost; a bridge is added only when a customer mandates it |
+| Runtime authority | **Redis** (Lua atomic ops) | balance/hold/concurrency/CPS need sub-millisecond reads; PG can't |
+| Ledger authority | **PostgreSQL 16, monthly partitions** | per-cent CDR/ledger reconciliation needs relational constraints |
 
 ## Repository Shape
 

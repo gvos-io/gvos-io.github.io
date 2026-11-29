@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- gvos hero：品牌主色渐变底 + 堆叠平面示意（管理/控制/数据/存储） -->
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="280" viewBox="0 0 880 280" role="img" aria-label="gvos 架构四层示意">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d2b1e"/>
+      <stop offset="1" stop-color="#1a4a33"/>
+    </linearGradient>
+    <linearGradient id="p1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3eaf7c" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#2d8a5f" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="p2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4a90d9" stop-opacity="0.92"/>
+      <stop offset="1" stop-color="#3774b0" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="p3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d9a54a" stop-opacity="0.92"/>
+      <stop offset="1" stop-color="#b5863a" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="p4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8a6fd9" stop-opacity="0.92"/>
+      <stop offset="1" stop-color="#6f56b0" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <rect width="880" height="280" rx="16" fill="url(#bg)"/>
+  <!-- 左侧标题区 -->
+  <text x="48" y="128" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="44" font-weight="700" fill="#ffffff">gvos</text>
+  <text x="48" y="162" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="16" fill="#bfe3d0">云原生话务运营平台</text>
+  <text x="48" y="192" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#8cc7a8">软交换编排 · 实时精确计费 · NATS 事件总线 · 内置风控</text>
+  <!-- 右侧堆叠平面 -->
+  <g transform="translate(430 44)">
+    <rect x="0"   y="0"   width="380" height="44" rx="8" fill="url(#p1)"/>
+    <text x="20" y="28" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="14" font-weight="600" fill="#ffffff">管理面 · gvos-console + Admin API</text>
+    <rect x="24"  y="56"  width="332" height="44" rx="8" fill="url(#p2)"/>
+    <text x="44" y="84" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="14" font-weight="600" fill="#ffffff">控制平面 ×N · Go · 计费/风控/套餐/CDR</text>
+    <rect x="48"  y="112" width="284" height="44" rx="8" fill="url(#p3)"/>
+    <text x="68" y="140" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="14" font-weight="600" fill="#ffffff">数据平面 · Kamailio + RTPengine</text>
+    <rect x="72"  y="168" width="260" height="44" rx="8" fill="url(#p4)"/>
+    <text x="92" y="196" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="14" font-weight="600" fill="#ffffff">PG · NATS · Redis · 对象存储</text>
+  </g>
+</svg>

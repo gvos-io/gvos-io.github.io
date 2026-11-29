@@ -1,0 +1,26 @@
+flowchart TB
+    BUS[("NATS event bus gvos.>")]
+
+    subgraph FAMILY["gvos product family · Apache-2.0"]
+        CORE["gvos-core · Go single binary<br/>billing / control / API brain"]
+        CONSOLE["gvos-console · Vue 3 + Go BFF<br/>ops console + tenant portal"]
+        ASR["gvos-asr · Go<br/>DashScope live transcription"]
+        MIG["gvos-migrate · Go<br/>legacy CSV migration"]
+        SDK["SDK · Go / Python<br/>tenant-plane API clients"]
+    end
+
+    subgraph OPEN["Open-source data plane · deploy/"]
+        KAM["Kamailio signaling"]
+        RTP["RTPengine media"]
+    end
+
+    CORE <--> BUS
+    CONSOLE -- "HTTP + read-only subscribe" --> BUS
+    ASR --> CORE
+    MIG -- "extract / validate / plan / load" --> CORE
+    SDK -- "Bearer API key" --> CORE
+    KAM --> CORE
+    RTP -.-> ASR
+
+    style CORE fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a
+    style BUS fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40

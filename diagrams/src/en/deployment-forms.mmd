@@ -1,0 +1,17 @@
+flowchart TD
+    Q1{"Capacity & availability target"}
+    Q1 -- "demo / ≤100 CPS · 2000 concurrent" --> S1["docker-compose single node<br/>RPC tier A · NATS 3-node R3"]
+    Q1 -- "primary two-node HA" --> S2["compose-ha<br/>PG primary + hot standby · HTTP tier B"]
+    Q1 -- "K8s cluster" --> S3["Helm / raw manifests<br/>external DB · hostNetwork"]
+
+    S2 -- "need automated PG failover?" --> Q2{"yes"}
+    Q2 -- "yes" --> S4["Patroni reference topology<br/>3 nodes + etcd + HAProxy"]
+    Q2 -- "no" --> S2
+
+    S3 -- "multi-replica gv-core" --> M["Call-ID sticky LB<br/>+ GVOS_REDIS_URL<br/>+ callmeta remote-settle fallback"]
+
+    style S1 fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a
+    style S2 fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+    style S3 fill:#f5f0e8,stroke:#b58a4a,color:#3a2f1d
+    style S4 fill:#f5f0e8,stroke:#b58a4a,color:#3a3f1d
+    style M fill:#fff8e1,stroke:#e0c878,color:#5a4a1f

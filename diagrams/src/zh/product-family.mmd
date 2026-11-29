@@ -1,0 +1,26 @@
+flowchart TB
+    BUS[("NATS 事件总线 gvos.>")]
+
+    subgraph FAMILY["gvos 产品家族 · Apache-2.0"]
+        CORE["gvos-core · Go 单二进制<br/>计费 / 控制 / API 大脑"]
+        CONSOLE["gvos-console · Vue 3 + Go BFF<br/>运营台 + 租户台"]
+        ASR["gvos-asr · Go<br/>DashScope 实时转写"]
+        MIG["gvos-migrate · Go<br/>旧系统 CSV 迁移"]
+        SDK["SDK · Go / Python<br/>租户面 API 客户端"]
+    end
+
+    subgraph OPEN["开源数据面 · deploy/ 编排"]
+        KAM["Kamailio 信令"]
+        RTP["RTPengine 媒体"]
+    end
+
+    CORE <--> BUS
+    CONSOLE -- "HTTP + 只读订阅" --> BUS
+    ASR --> CORE
+    MIG -- "extract / validate / plan / load" --> CORE
+    SDK -- "Bearer API Key" --> CORE
+    KAM --> CORE
+    RTP -.-> ASR
+
+    style CORE fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a
+    style BUS fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40

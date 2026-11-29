@@ -1,0 +1,35 @@
+flowchart TB
+    subgraph MGMT["Management · in-house"]
+        CONSOLE["gvos-console<br/>Ops console / Tenant portal"]
+        API["REST API<br/>gvos-core :8080"]
+    end
+
+    subgraph CTRL["Control plane · in-house Go ×N replicas"]
+        CORE["gv-core<br/>Account tree / rates / risk / packages / CDR pipeline"]
+        ASR["gvos-asr<br/>ASR bridge"]
+        MIG["gvos-migrate<br/>Migration tool"]
+    end
+
+    subgraph EDGE["Signaling & media edge · open-source data plane"]
+        KAM["Kamailio ×N<br/>signaling / auth / routing"]
+        RTP["RTPengine ×M<br/>media relay / recording fork"]
+    end
+
+    subgraph DATA["Storage & infrastructure"]
+        PG[("PostgreSQL<br/>config / ledger / CDR authority")]
+        NATS[("NATS JetStream<br/>event bus")]
+        REDIS[("Redis<br/>runtime authority")]
+        OSS[("Object storage<br/>recording archive")]
+        OBS["Prometheus + Grafana"]
+    end
+
+    CONSOLE --> API
+    API --- CORE
+    CORE <-->|"HTTP / bill-lock RPC"| KAM
+    KAM --- RTP
+    CORE <-->|"gvos.> events / broadcasts"| NATS
+    CORE <-->|"balance / admission / callmeta"| REDIS
+    CORE --> PG
+    NATS --> PG
+    RTP --> OSS
+    CORE -.-> OBS

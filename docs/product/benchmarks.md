@@ -16,6 +16,8 @@ gvos 的所有性能数字都来自可复现的实测，方法与原始数据公
 
 单副本 call-start 微基准（优化后，compose 单机 3 轮中位）：
 
+![计费热路径优化前后](/images/benchmarks-hotpath.svg)
+
 | 指标 | 基线 | 优化后 | 变化 |
 |---|---|---|---|
 | Start+End（ledger 路径） | ~348µs/op | ~226µs/op | **-35% 延迟 / +52% 吞吐** |

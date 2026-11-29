@@ -2,6 +2,8 @@
 
 gvos-core 的 `deploy/` 提供从单机演示到 K8s 生产的完整形态谱系。按容量与可用性目标选型：
 
+![部署形态选型](/images/deployment-forms.svg)
+
 ## 形态选型表
 
 | 形态 | 位置 | 适用 | 关键组成 |
@@ -37,16 +39,20 @@ gv-core 多副本已解禁（Call-ID 粘性 + Redis 远程结算）。生产多�
 
 上线前必须处理（完整清单见[运维手册](https://github.com/gvos-io/gvos-core/blob/main/docs/operations-manual.md)）：
 
-- **更换演示默认凭据**：管理令牌 `dev-admin-token` → API Key；DB 密码 `gvos_dev`
-- **UDP 缓冲**：`net.core.rmem_default=4MB`（实测 416KB 在 200CPS 丢包 401）
-- **网络收敛**：安全组只开放信令/媒体/API 必要端口（如 28080/Grafana 收敛）
-- **TLS 证书**：不随仓库分发，部署时自签：
-  ```bash
-  openssl req -x509 -newkey rsa:2048 -nodes -keyout kamailio-key.pem \
-    -out kamailio-cert.pem -days 365 -subj "/CN=gvos.local"
-  ```
-- K8s 形态：RTPengine/Kamailio 走 hostNetwork、节点 sysctl 用 initContainer
-- admin API 无内置速率限制——建议在 ingress 层做
+| 类别 | 要点 | 原因 |
+|---|---|---|
+| 凭据 | 管理令牌 `dev-admin-token` → API Key；DB 密码 `gvos_dev` | 演示默认值，dev 凭据一旦被使用会触发 critical 告警 |
+| 内核 | `net.core.rmem_default=4MB` | 实测 416KB 在 200CPS 丢包 401 |
+| 网络 | 安全组只开信令/媒体/API 必要端口 | 默认暴露面过大（如 Grafana 28080） |
+| TLS | 证书不随仓库分发，部署时自签或挂正式证书 | `openssl req -x509 -newkey rsa:2048 …` 见下 |
+| K8s | RTPengine/Kamailio hostNetwork + sysctl initContainer | 宿主机网络性能与 UDP 缓冲参数 |
+
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes -keyout kamailio-key.pem \
+  -out kamailio-cert.pem -days 365 -subj "/CN=gvos.local"
+```
+
+admin API 自带限流（`GVOS_RATE_BURST` / `GVOS_RATE_RPS`，0=关）；进一步收敛建议在 ingress 层做。
 
 ## 容量参考
 

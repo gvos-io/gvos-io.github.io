@@ -1,0 +1,152 @@
+/* gvos 文档站视觉打磨——排版节奏、配图卡片、表格与代码观感 */
+
+/* ---------- 排版基线：更宽松的呼吸感 ---------- */
+.main {
+  --gvos-img-border: rgba(125, 125, 125, 0.22);
+  letter-spacing: 0.01em;
+}
+
+.vp-doc h1 {
+  padding-bottom: 0.4em;
+  border-bottom: 1px solid var(--vp-c-divider);
+  margin-bottom: 1.2em;
+}
+
+/* 段落与标题的垂直节奏 */
+.vp-doc h2 {
+  margin-top: 2.2em;
+  padding-top: 0.8em;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+/* ---------- 插图统一为卡片 ---------- */
+.vp-doc div[class*='language-'] + img,
+.vp-doc p > img,
+.vp-doc img {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--gvos-img-border);
+  border-radius: 12px;
+  padding: 18px;
+  margin: 14px auto;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  max-width: 100%;
+}
+
+.dark .vp-doc img {
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- 首页 hero ---------- */
+.VPHero .image {
+  /* hero 图裁掉 SVG 自带圆角外的空白 */
+  max-width: 620px;
+}
+.VPHero .image-bg {
+  display: none;
+}
+.VPHero .name,
+.VPHero .text {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+}
+
+/* ---------- 特性卡片 ---------- */
+.VPFeatures .VPFeature {
+  border-radius: 14px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.VPFeatures .VPFeature:hover {
+  border-color: var(--vp-c-brand-2);
+  transform: translateY(-2px);
+}
+.VPFeatures .VPFeature .icon {
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.VPFeatures .VPFeature .icon img {
+  background: none;
+  border: none;
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  max-width: 44px;
+  max-height: 44px;
+}
+
+/* ---------- 表格 ---------- */
+.vp-doc table {
+  display: table;
+  width: 100%;
+  overflow: visible;
+  font-size: 0.92em;
+  border-collapse: collapse;
+}
+.vp-doc table th {
+  background-color: rgba(125, 125, 125, 0.09);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.vp-doc table tr {
+  border-top: 1px solid var(--vp-c-divider);
+  transition: background-color 0.15s ease;
+}
+.vp-doc table tr:nth-child(2n) {
+  background-color: rgba(125, 125, 125, 0.045);
+}
+.vp-doc table tr:hover {
+  background-color: rgba(62, 175, 124, 0.08);
+}
+.vp-doc table td,
+.vp-doc table th {
+  padding: 0.55em 0.9em;
+}
+
+/* ---------- 代码块 ---------- */
+.vp-doc div[class*='language-'] {
+  border-radius: 12px;
+  margin: 14px 0;
+}
+
+/* ---------- 提示容器（::: tip 等） ---------- */
+.vp-doc .custom-block {
+  border-radius: 10px;
+}
+
+/* ---------- 步进列表（首页引导用） ---------- */
+.gvos-steps {
+  counter-reset: step;
+  list-style: none;
+  padding-left: 0;
+  margin: 1.4em 0;
+}
+.gvos-steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 0.5em 0 0.5em 2.6em;
+}
+.gvos-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 50%;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+  font-size: 0.85em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

@@ -1,0 +1,35 @@
+flowchart TB
+    subgraph MGMT["管理面 · 自研"]
+        CONSOLE["gvos-console<br/>运营台 / 租户台"]
+        API["REST API<br/>gvos-core :8080"]
+    end
+
+    subgraph CTRL["控制平面 · 自研 Go ×N 副本"]
+        CORE["gv-core<br/>账户树 / 费率 / 风控 / 套餐 / CDR 管道"]
+        ASR["gvos-asr<br/>ASR 桥接"]
+        MIG["gvos-migrate<br/>迁移工具"]
+    end
+
+    subgraph EDGE["信令与媒体边缘 · 开源数据面"]
+        KAM["Kamailio ×N<br/>信令 / 认证 / 选路"]
+        RTP["RTPengine ×M<br/>媒体转发 / 录音 fork"]
+    end
+
+    subgraph DATA["存储与基础设施"]
+        PG[("PostgreSQL<br/>配置 / 账务 / CDR 权威")]
+        NATS[("NATS JetStream<br/>事件总线")]
+        REDIS[("Redis<br/>运行时权威")]
+        OSS[("对象存储<br/>录音归档")]
+        OBS["Prometheus + Grafana"]
+    end
+
+    CONSOLE --> API
+    API --- CORE
+    CORE <-->|"HTTP / bill-lock RPC"| KAM
+    KAM --- RTP
+    CORE <-->|"gvos.> 事件 / 广播"| NATS
+    CORE <-->|"余额 / 准入 / callmeta"| REDIS
+    CORE --> PG
+    NATS --> PG
+    RTP --> OSS
+    CORE -.-> OBS

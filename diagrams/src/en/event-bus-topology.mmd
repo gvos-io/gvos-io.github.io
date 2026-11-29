@@ -1,0 +1,27 @@
+flowchart LR
+    subgraph PROD["Producers · gv-core"]
+        BILL["billing / risk / packages / admin API"]
+    end
+
+    BUS[("NATS JetStream<br/>stream GVOS")]
+
+    subgraph CONS["durable consumers"]
+        CDRW["CDRW<br/>CDR persistence"]
+        AUDIT["AUDIT<br/>audit stream"]
+        HOOK["WEBHOOKS<br/>outbound delivery"]
+        TEAR["TEARDOWN<br/>forced-teardown executor"]
+    end
+
+    BILL -- "gvos.cdr.completed" --> BUS
+    BILL -- "gvos.cfg.reload broadcast" --> BUS
+    BILL -- "gvos.call.teardown queue" --> BUS
+    BILL -- "gvos.risk.alert / admin.changed" --> BUS
+
+    BUS --> CDRW
+    BUS --> AUDIT
+    BUS --> HOOK
+    BUS --> TEAR
+
+    CDRW --> PG[("PostgreSQL")]
+    AUDIT --> PG
+    HOOK -- "HMAC signature + backoff retry" --> CUST["customer systems"]

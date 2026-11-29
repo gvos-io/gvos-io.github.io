@@ -6,15 +6,7 @@ Every hop a call takes through gvos: setup (billing lock) → in-call (interim b
 
 ### Tier A — NATS RPC (async, recommended)
 
-```
-INVITE → Kamailio
-  → nats_publish(gvos.svc.call.start, payload with tindex/tlabel,
-                 reply=node-unique subject)
-  → t_suspend() (worker released)
-  → gv-core billing lock (admission + reservation + chain validation)
-  → reply to gvos-edge-reply-<node>
-  → t_continue (gateway re-selection inside the resume route) → 403 / trunk
-```
+![Tier A call-setup path](/images/call-setup-tier-a-en.svg)
 
 Full suspend→resume→dispatch in **4ms** (on a 3-node cluster including req/reply round trip). Down-bus fallback `t_set_fr(5000,5000)`: with the bus fully dead, an INVITE gets a bounded 408 in 5s; in-progress calls are unaffected.
 

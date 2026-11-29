@@ -2,6 +2,8 @@
 
 gvos-console is the management & operations platform (web console) for gvos: a Vue 3 + Arco Design frontend, a Go `net/http` single-process BFF, and its own PostgreSQL.
 
+![gvos-console architecture boundary](/images/console-boundary-en.svg)
+
 ## Two Interfaces
 
 ### Ops console `/ops` — for the deployer's operations staff

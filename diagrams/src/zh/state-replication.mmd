@@ -1,0 +1,15 @@
+flowchart TB
+    subgraph STICKY["Call-ID 粘性 · 主路径"]
+        LB["负载均衡层<br/>按 Call-ID 哈希"] --> R1["副本 A<br/>Start / Interim / End"]
+        LB --> R2["副本 B<br/>Start / Interim / End"]
+        LB --> R3["副本 C<br/>Start / Interim / End"]
+    end
+
+    LB -. "粘性失效 / 滚动发布" .-> PEER["peer 副本收到 End"]
+
+    PEER --> META[("Redis callmeta / callsettled<br/>SETNX 防双扣 · TTL 2m")]
+    META -- "单次 remote-settle" --> LEDGER["账本落账 ✓<br/>架构压测 4000 通双结算 0"]
+
+    style LB fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+    style META fill:#fff8e1,stroke:#e0c878,color:#5a4a1f
+    style LEDGER fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a

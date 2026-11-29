@@ -1,0 +1,13 @@
+{
+  "name": "gvos-diagrams",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "gvos 文档配图源码与渲染管线：.mmd 源文件 + 定制主题 → SVG 静态图，分发到 gvos-core / gvos-console / 文档站",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "devDependencies": {
+    "@mermaid-js/mermaid-cli": "^12.2.0"
+  }
+}

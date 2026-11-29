@@ -2,6 +2,8 @@
 
 gvos-console 是 gvos 的管理与运营平台（Web 控制台）：一个 Vue 3 + Arco Design 前端，加一个 Go `net/http` 单进程 BFF，自带独立 PostgreSQL。
 
+![gvos-console 架构边界](/images/console-boundary.svg)
+
 ## 两个界面
 
 ### 运营台 `/ops` —— 给部署方的运营人员

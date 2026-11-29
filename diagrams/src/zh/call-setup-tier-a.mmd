@@ -1,0 +1,13 @@
+flowchart TB
+    IN["INVITE 呼入"] --> KAM["Kamailio 边缘"]
+    KAM -- "t_suspend 挂起事务" --> PUB["nats_publish<br/>gvos.svc.call.start"]
+    PUB -- "reply = 节点唯一主题" --> GV["gv-core 计费锁定<br/>准入 + 预锁 + 链校验"]
+    GV -- "应答回 gvos-edge-reply-Node" --> RES["t_continue 恢复"]
+    RES -- "放行" --> OK["中继转发 ✓"]
+    RES -- "拒绝" --> REJ["403 拒绝 ✗"]
+    KAM -. "总线全死兜底" .-> TMO["t_set_fr 5s<br/>408 有界失败"]
+
+    style IN fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+    style OK fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a
+    style REJ fill:#fdeaea,stroke:#c05b5b,color:#40201f
+    style TMO fill:#fff8e1,stroke:#e0c878,color:#5a4a1f

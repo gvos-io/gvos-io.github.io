@@ -1,0 +1,27 @@
+flowchart LR
+    subgraph PROD["生产者 · gv-core"]
+        BILL["计费 / 风控 / 套餐 / 管理 API"]
+    end
+
+    BUS[("NATS JetStream<br/>stream GVOS")]
+
+    subgraph CONS["durable 消费者"]
+        CDRW["CDRW<br/>CDR 落库"]
+        AUDIT["AUDIT<br/>审计流"]
+        HOOK["WEBHOOKS<br/>外发分发"]
+        TEAR["TEARDOWN<br/>强制拆线执行"]
+    end
+
+    BILL -- "gvos.cdr.completed" --> BUS
+    BILL -- "gvos.cfg.reload 广播" --> BUS
+    BILL -- "gvos.call.teardown 队列" --> BUS
+    BILL -- "gvos.risk.alert / admin.changed" --> BUS
+
+    BUS --> CDRW
+    BUS --> AUDIT
+    BUS --> HOOK
+    BUS --> TEAR
+
+    CDRW --> PG[("PostgreSQL")]
+    AUDIT --> PG
+    HOOK -- "HMAC 签名 + 退避重试" --> CUST["客户系统"]

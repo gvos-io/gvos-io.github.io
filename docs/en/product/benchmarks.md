@@ -16,6 +16,8 @@ Every gvos performance number comes from reproducible measurement; methodology a
 
 Single-replica call-start microbenchmark (post-optimization, compose single host, 3-round median):
 
+![Billing hot path, before vs after](/images/benchmarks-hotpath-en.svg)
+
 | Metric | Baseline | Optimized | Delta |
 |---|---|---|---|
 | Start+End (ledger path) | ~348µs/op | ~226µs/op | **-35% latency / +52% throughput** |

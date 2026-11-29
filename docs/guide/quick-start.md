@@ -10,25 +10,36 @@ cd gvos-core
 bash scripts/demo-up.sh
 ```
 
-脚本会依次：检查 Docker 前置 → `docker compose -p gvos up -d --build`（gv-core + Kamailio + RTPengine + 演示 SIP 网关 + PostgreSQL + NATS）→ 等待健康检查 → 给账户 `1000` 播种演示余额 → **SIPp 打一通经过完整计费链路的认证电话** → 打印摘要。
+脚本会依次：检查 Docker 前置 → `docker compose -p gvos up -d --build` → **轮询 `/healthz` 直到健康** → 应用迁移 → 给账户 `1000` 播种演示余额 → **SIPp 打一通经过完整计费链路的认证电话**（smoke call 1/1）→ 打印 `/v1/stats` 摘要。任何一步失败即中止，不会留半截栈。
 
 ### 拉起后的地址
 
 | 服务 | 地址 |
 |---|---|
-| 管理台（内置单页） | `http://127.0.0.1:8080/ui` |
 | 管理令牌 | `dev-admin-token`（演示默认值；正式密钥用 `POST /v1/admin/keys` 创建） |
 | SIP 端点 | `udp/tcp 127.0.0.1:5060` |
 | SIP over WSS | `wss://127.0.0.1:4444`（自签证书） |
-| API 健康检查 | `http://127.0.0.1:8080/healthz` |
+| API 健康检查 | `http://127.0.0.1:28080/healthz` |
+| 话务统计 | `http://127.0.0.1:28080/v1/stats` |
 | 演示账户 | 用户 `1000` / 密码 `demo1000` |
 
-回收：`docker compose -p gvos down`。
+> 人机界面在 [gvos-console](https://github.com/gvos-io/gvos-console)（运营台 + 租户台）——core 自 2026-11-28 起不再内嵌任何页面（ADR-0006）。
+
+演示栈包含 12 个服务：gv-core、postgres、redis、nats-1/2/3（JetStream R3）、kamailio、rtpengine、minio、recording、demo-gw。回收：`docker compose -p gvos down`。
+
+### 验证计费闭环
+
+```bash
+# 查刚才那通 smoke call 的话单与扣费
+curl -s -H "Authorization: Bearer dev-admin-token" \
+  http://127.0.0.1:28080/v1/stats
+```
 
 ### 下一步
 
-- 想看更完整的管理界面 → 拉起 [gvos-console](https://github.com/gvos-io/gvos-console)
+- 想看完整管理界面 → 拉起 [gvos-console](https://github.com/gvos-io/gvos-console)（BFF + 前端各一条命令）
 - 想接 API → [API 体系](/guide/api.md)；想用 SDK → [SDK 与 Webhook](/guide/sdk.md)
+- 想上生产 → [部署形态](/guide/deployment.md)（单机 / 双机 HA / K8s 选型）
 
 ## 纯内存模式（无 Docker）
 

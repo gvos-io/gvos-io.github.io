@@ -1,0 +1,24 @@
+flowchart TB
+    subgraph CONSOLED["gvos-console · 刻意保持薄"]
+        WEB["web · Vue 3 + Arco<br/>/ops 运营台 · /portal 租户台"]
+        BFF["BFF · Go net/http<br/>操作员 / 权限 / 审计"]
+        CPG[("console 自有 PostgreSQL")]
+        WEB --- BFF
+        BFF --- CPG
+    end
+
+    CORE["gvos-core<br/>计费 / 账户 / 风控 / CDR"]
+    COREPG[("core PostgreSQL<br/>账务权威")]
+
+    BFF -- "只消费 HTTP API" --> CORE
+    BFF -- "只读订阅 NATS<br/>SSE 实时看板" --> BUS[("NATS")]
+    BFF -. "不复制计费语义" .- CORE
+    BFF -. "不直连 core 数据库 ✗" .-x COREPG
+
+    CORE --- COREPG
+    CORE --- BUS
+
+    style WEB fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+    style BFF fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+    style CORE fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a
+    style COREPG fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a

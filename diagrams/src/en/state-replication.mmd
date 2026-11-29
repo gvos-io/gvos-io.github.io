@@ -1,0 +1,15 @@
+flowchart TB
+    subgraph STICKY["Call-ID stickiness · primary path"]
+        LB["load balancer<br/>hash by Call-ID"] --> R1["Replica A<br/>Start / Interim / End"]
+        LB --> R2["Replica B<br/>Start / Interim / End"]
+        LB --> R3["Replica C<br/>Start / Interim / End"]
+    end
+
+    LB -. "stickiness lost / rolling deploy" .-> PEER["peer replica receives End"]
+
+    PEER --> META[("Redis callmeta / callsettled<br/>SETNX prevents double settle · TTL 2m")]
+    META -- "single remote-settle" --> LEDGER["ledger settled ✓<br/>4000-call arch test: 0 double settles"]
+
+    style LB fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+    style META fill:#fff8e1,stroke:#e0c878,color:#5a4a1f
+    style LEDGER fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a

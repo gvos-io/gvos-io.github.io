@@ -1,6 +1,10 @@
 # 事件总线
 
-`-nats <url>` 开启后，gvos 所有状态变化流经 NATS JetStream（stream `GVOS`，`gvos.>` 主题域；`gvos.svc.*` 服务面不进流）。这是"计费应答永不等待数据库"的物理基础。
+`-nats <url>` 开启后，gvos 所有状态变化流经 NATS JetStream（stream `GVOS`，`gvos.>` 主题域；`gvos.svc.*` 服务面不进流）。这是"计费应答永不等待数据库"的物理基础：计费应答与落库解耦，数据库慢或短暂不可用时事件在总线里等待，消费者追平即可。
+
+![事件总线拓扑](/images/event-bus-topology.svg)
+
+一次通话结束的生命周期作为例子：BYE 到达 → gv-core 发布 `gvos.cdr.completed` → **计费应答立刻返回**（不等 PG）→ CDRW durable 消费者落库、WEBHOOKS durable 消费者分发 → 任一消费者宕机恢复后从自己的 ack 点续投，互不阻塞。
 
 ## 主题一览
 

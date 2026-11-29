@@ -1,0 +1,13 @@
+flowchart TB
+    IN["INVITE arrives"] --> KAM["Kamailio edge"]
+    KAM -- "t_suspend (free the worker)" --> PUB["nats_publish<br/>gvos.svc.call.start"]
+    PUB -- "reply = node-unique subject" --> GV["gv-core bill-lock<br/>admission + hold + chain check"]
+    GV -- "reply to gvos-edge-reply-Node" --> RES["t_continue resume"]
+    RES -- "allow" --> OK["Relay forward ✓"]
+    RES -- "reject" --> REJ["403 reject ✗"]
+    KAM -. "bus-dead fallback" .-> TMO["t_set_fr 5s<br/>408 bounded failure"]
+
+    style IN fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+    style OK fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a
+    style REJ fill:#fdeaea,stroke:#c05b5b,color:#40201f
+    style TMO fill:#fff8e1,stroke:#e0c878,color:#5a4a1f

@@ -10,25 +10,36 @@ cd gvos-core
 bash scripts/demo-up.sh
 ```
 
-The script, in order: checks Docker prerequisites → `docker compose -p gvos up -d --build` (gv-core + Kamailio + RTPengine + a demo SIP gateway + PostgreSQL + NATS) → waits for the health check → seeds demo credit for account `1000` → **SIPp places an authenticated call through the full billing path** → prints a summary.
+The script, in order: checks Docker prerequisites → `docker compose -p gvos up -d --build` → **polls `/healthz` until healthy** → applies migrations → seeds demo credit for account `1000` → **SIPp places an authenticated call through the full billing path** (smoke call 1/1) → prints a `/v1/stats` summary. Any failed step aborts — no half-up stack.
 
 ### Addresses After Startup
 
 | Service | Address |
 |---|---|
-| Admin UI (built-in single page) | `http://127.0.0.1:8080/ui` |
 | Admin token | `dev-admin-token` (demo default; create a real key via `POST /v1/admin/keys`) |
 | SIP endpoint | `udp/tcp 127.0.0.1:5060` |
 | SIP over WSS | `wss://127.0.0.1:4444` (self-signed cert) |
-| API health | `http://127.0.0.1:8080/healthz` |
+| API health | `http://127.0.0.1:28080/healthz` |
+| Call stats | `http://127.0.0.1:28080/v1/stats` |
 | Demo account | user `1000` / password `demo1000` |
 
-Teardown: `docker compose -p gvos down`.
+> The human interface lives in [gvos-console](https://github.com/gvos-io/gvos-console) (ops console + tenant portal) — since 2026-11-28 core embeds no pages at all (ADR-0006).
+
+The demo stack runs 12 services: gv-core, postgres, redis, nats-1/2/3 (JetStream R3), kamailio, rtpengine, minio, recording, demo-gw. Teardown: `docker compose -p gvos down`.
+
+### Verify the billing loop
+
+```bash
+# CDR and charge of the smoke call just placed
+curl -s -H "Authorization: Bearer dev-admin-token" \
+  http://127.0.0.1:28080/v1/stats
+```
 
 ### Next Steps
 
-- Want the full admin interface → bring up [gvos-console](https://github.com/gvos-io/gvos-console)
+- Want the full admin interface → bring up [gvos-console](https://github.com/gvos-io/gvos-console) (BFF + frontend, one command each)
 - Want the API → [API](/en/guide/api.md); want SDKs → [SDK & Webhooks](/en/guide/sdk.md)
+- Going to production → [Deployment](/en/guide/deployment.md) (single host / two-host HA / K8s)
 
 ## In-Memory Mode (No Docker)
 

@@ -2,6 +2,8 @@
 
 gvos 是一组围绕同一套话务运营内核构建的产品家族：**gvos-core** 是计费与控制的大脑，**gvos-console** 是运营与租户的界面，SDK 与配套工具补齐接入与迁移。所有组件围绕 NATS 事件总线协作，API-first。
 
+![gvos 产品家族](/images/product-family.svg)
+
 ## 产品家族
 
 | 组件 | 语言/形态 | 职责 |

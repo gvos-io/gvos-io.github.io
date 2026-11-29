@@ -2,6 +2,8 @@
 
 gvos is a family of products built around one telecom-operations kernel: **gvos-core** is the billing and control brain, **gvos-console** is the operator and tenant interface, and the SDKs and companion tools round out integration and migration. All components cooperate over a NATS event bus, API-first.
 
+![gvos product family](/images/product-family-en.svg)
+
 ## The Family
 
 | Component | Language/Form | Role |

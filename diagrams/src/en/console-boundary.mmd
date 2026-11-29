@@ -1,0 +1,24 @@
+flowchart TB
+    subgraph CONSOLED["gvos-console · deliberately thin"]
+        WEB["web · Vue 3 + Arco<br/>/ops console · /portal tenant"]
+        BFF["BFF · Go net/http<br/>operators / permissions / audit"]
+        CPG[("console's own PostgreSQL")]
+        WEB --- BFF
+        BFF --- CPG
+    end
+
+    CORE["gvos-core<br/>billing / accounts / risk / CDR"]
+    COREPG[("core PostgreSQL<br/>ledger authority")]
+
+    BFF -- "consumes HTTP API only" --> CORE
+    BFF -- "read-only NATS subscribe<br/>SSE live dashboard" --> BUS[("NATS")]
+    BFF -. "no duplicated billing logic" .- CORE
+    BFF -. "never touches core DB ✗" .-x COREPG
+
+    CORE --- COREPG
+    CORE --- BUS
+
+    style WEB fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+    style BFF fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+    style CORE fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a
+    style COREPG fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a

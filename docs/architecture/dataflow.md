@@ -6,14 +6,7 @@
 
 ### 档位 A —— NATS RPC（异步，推荐）
 
-```
-INVITE → Kamailio
-  → nats_publish(gvos.svc.call.start, 载荷带 tindex/tlabel, reply=节点唯一主题)
-  → t_suspend()（释放 worker）
-  → gv-core 计费锁定（准入 + 预锁 + 链校验）
-  → 应答回 gvos-edge-reply-<node>
-  → t_continue 恢复（网关重选在恢复路由内）→ 403 / 中继
-```
+![档位 A 呼叫建立链路](/images/call-setup-tier-a.svg)
 
 全链 suspend→resume→dispatch **4ms**（3 节点集群含 req/reply 往返）。宕机兜底 `t_set_fr(5000,5000)`：总线全死时 INVITE 在 5s 收到 408 有界失败，不影响进行中通话。
 

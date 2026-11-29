@@ -2,6 +2,8 @@
 
 gvos-core's `deploy/` offers a full spectrum of forms from single-host demo to K8s production. Choose by capacity and availability targets:
 
+![Deployment form selection](/images/deployment-forms-en.svg)
+
 ## Form Selection
 
 | Form | Location | Fit | Key composition |
@@ -37,16 +39,20 @@ Multi-replica gv-core is unblocked (Call-ID stickiness + Redis remote settlement
 
 Must be handled before going live (full checklist in the [operations manual](https://github.com/gvos-io/gvos-core/blob/main/docs/operations-manual.md)):
 
-- **Replace demo credentials**: admin token `dev-admin-token` → API keys; DB password `gvos_dev`
-- **UDP buffers**: `net.core.rmem_default=4MB` (measured: 416KB loses packets at 200CPS)
-- **Network convergence**: security groups open only necessary signaling/media/API ports (e.g. tighten 28080/Grafana)
-- **TLS certificates**: not distributed with the repo; self-sign at deploy time:
-  ```bash
-  openssl req -x509 -newkey rsa:2048 -nodes -keyout kamailio-key.pem \
-    -out kamailio-cert.pem -days 365 -subj "/CN=gvos.local"
-  ```
-- K8s form: RTPengine/Kamailio on hostNetwork, node sysctls via initContainer
-- The admin API has no built-in rate limiting — do it at the ingress layer
+| Category | Point | Why |
+|---|---|---|
+| Credentials | admin token `dev-admin-token` → API keys; DB password `gvos_dev` | demo defaults; dev credential use fires a critical alert |
+| Kernel | `net.core.rmem_default=4MB` | measured: 416KB loses packets at 200CPS |
+| Network | security groups open only necessary signaling/media/API ports | default exposure is too wide (e.g. Grafana 28080) |
+| TLS | certificates not distributed with the repo; self-sign or mount real ones | `openssl req -x509 -newkey rsa:2048 …` below |
+| K8s | RTPengine/Kamailio on hostNetwork + sysctl initContainer | host network performance and UDP buffer parameters |
+
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes -keyout kamailio-key.pem \
+  -out kamailio-cert.pem -days 365 -subj "/CN=gvos.local"
+```
+
+The admin API has built-in rate limiting (`GVOS_RATE_BURST` / `GVOS_RATE_RPS`, 0=off); tighten further at the ingress layer.
 
 ## Capacity Reference
 

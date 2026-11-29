@@ -1,6 +1,10 @@
 # Event Bus
 
-With `-nats <url>` enabled, all gvos state changes flow through NATS JetStream (stream `GVOS`, subject domain `gvos.>`; the `gvos.svc.*` service plane stays out of the stream). This is the physical basis of "the billing answer never waits on a database."
+With `-nats <url>` enabled, all gvos state changes flow through NATS JetStream (stream `GVOS`, subject domain `gvos.>`; the `gvos.svc.*` service plane stays out of the stream). This is the physical basis of "the billing answer never waits on a database": the billing answer is decoupled from persistence — when the database is slow or briefly unavailable, events wait on the bus and consumers catch up.
+
+![Event bus topology](/images/event-bus-topology-en.svg)
+
+One call's end-of-life as an example: BYE arrives → gv-core publishes `gvos.cdr.completed` → **the billing answer returns immediately** (no PG wait) → the CDRW durable consumer persists, the WEBHOOKS durable consumer dispatches → any consumer that dies resumes from its own ack point after recovery, without blocking the others.
 
 ## Subjects at a Glance
 
