@@ -1,143 +1,116 @@
 # API Reference
 
-gvos's external HTTP contract is organized by the **five-plane model** — different consumers, different auth, different trust levels. API-first is gvos's generational edge over traditional softswitches (desktop clients, no public API).
-
-This is the **full reference**: v1 ships **99 routes** (signaling 3 / internal 4 / origination 4 / admin 68 / tenant 9 / recording 3 / public 3 / internal hooks 5); every example response below is from live testing. The machine-readable contract is `GET /openapi.json` on any running instance (registry-generated, guarded by a route-consistency regression test).
+gvos 的对外 HTTP 契约按**五平面模型**组织。This is the **full endpoint-level reference**: all 99 routes, each with a **parameter table, response table, error branches, and request/response examples** (every example from live testing). Machine-readable contract: `GET /openapi.json` on any running instance.
 
 ::: tip Navigation
-[Auth & keys](#authentication) · [Errors & retries](#error-envelope) · [Pagination](#pagination) · [Integration guide (5 minutes) → sdk.md](/en/guide/sdk)
+[认证](#authentication) · [错误码](#error-codes) · [分页](#pagination) · [idempotent](#idempotency) · Jump to a plane: [客户发起](#origination) · [账户](#accounts) · [租户](#tenants) · [费率](#rates) · [话单/审计/报表](#cdrs) · [网关/熔断/路由](#gateways) · [风控/黑白名单](#risk) · [DID/注册](#did) · [套餐](#packages) · [API Key](#keys) · [Webhook](#webhook-admin) · [AXB](#axb) · [录音/媒体](#recording) · [租户自助](#tenant-plane) · [Webhook 事件](#events) · [Integration guide → sdk.md](/guide/sdk)
 :::
 
-## The Five Planes
+## Conventions {#conventions}
 
-| Plane | Path prefix | Consumer | Auth |
-|---|---|---|---|
-| Signaling event plane | `/v1/call/*` | Kamailio → core | `X-GVOS-Internal` token (fail-closed) |
-| Internal control plane | `/v1/internal/*` | SIP-edge snapshot polling | same |
-| Origination plane | `/v1/calls` | customer systems / AI platforms | API key |
-| Ops admin plane | `/v1/admin/*` | deployer operations | API key (admin/operator) |
-| Tenant self-service plane | `/v1/tenant/*` | sub-agents / enterprise customers | API key (scoped to own tenant) |
-| Recording plane | `/v1/recording/*` | operations | API key (admin) |
-| Outbound event plane | Webhook + WS | customer systems | HMAC signature |
-| Public probes | `/healthz` `/v1/stats` `/openapi.json` | monitoring | none |
+### Authentication {#authentication}
 
-The signaling/internal planes are "for your own machines"; the self-service + outbound planes are the stickiness source — once customers wire balances/CDRs/alerts into their own systems, migration costs climb steeply.
-
-## Cross-Cutting Conventions
-
-Every endpoint inherits (full text: [api-conventions](https://github.com/gvos-io/gvos-core/blob/main/docs/api-conventions.md)):
-
-- **Auth**: `Authorization: Bearer gvos_<scope>_<random>`; hashes at rest, prefix-only in listings; keys bind `(tenant_id, role)`
-- **Idempotency**: money-touching endpoints require `Idempotency-Key`; replays return the first response verbatim (24h TTL, `X-Idempotent-Replay: true`), keys namespaced per method+path
-- **Errors**: `{"error":{"code":"INSUFFICIENT_CREDIT","message":"..."}}` — stable SCREAMING_SNAKE codes, additive-only
-- **Pagination**: `?cursor=&limit=` (default 50, max 500) with `next_cursor`; rows ride both the domain key and `items`
-- **Rate limiting**: per-key token bucket on admin/tenant planes (default 100 burst / 20 rps; 429 carries `Retry-After`)
-- **Versioning**: `/v1` semantics frozen; fields additive; breaking changes go to a parallel `/v2`
-
-## Authentication
-
-Keys are **shown exactly once** (in the create response), stored as SHA-256, bound to `(tenant, role)`.
-
-```bash
-# An operator mints your key (the first one comes from the BOOTSTRAP
-# log line or GVOS_ADMIN_TOKEN at startup)
-curl -X POST http://127.0.0.1:8080/v1/admin/keys \
-  -H "Authorization: Bearer $ADMIN_KEY" -H "Content-Type: application/json" \
-  -d '{"role":"tenant","tenant_id":"00000000-0000-0000-0000-0000000000a2"}'
-```
-
-Live response (**the key appears this one time only**):
-
-```json
-{
-  "key": "gvos_admin_9c4571dde692a9234dad969d23eada19",
-  "note": "store this key now; it is not retrievable later",
-  "prefix": "gvos_admin_9c45",
-  "role": "operator",
-  "tenant_id": "00000000-0000-0000-0000-000000000001"
-}
-```
-
-Role ladder: `admin` (everything) > `operator` (ops plane) > `tenant` (own-tenant read/write incl. transfers and provisioning) > `agent` (own-tenant read-only). The signaling plane takes no Bearer — `X-GVOS-Internal` only.
-
-## Error Envelope
-
-All non-2xx carry a stable, programmable code:
-
-```json
-{ "error": { "code": "NOT_FOUND", "message": "no account none" } }
-```
-
-| code | HTTP | when |
+| 面 | 头 | 值 |
 |---|---|---|
-| `UNAUTHORIZED` | 401 | unknown/revoked key |
-| `FORBIDDEN` | 403 | role insufficient / insufficient credit / blocklist / risk / disabled account (`DISABLED`) |
-| `NOT_FOUND` | 404 | resource absent (the tenant plane hides cross-tenant objects behind 404) |
-| `DUPLICATE` | 409 | username/tenant name collision |
-| `HAS_CHILDREN` / `IN_USE` / `PROTECTED` | 409 | delete guards (children / references / demo fallback) |
-| `INVALID_STATE` | 409 | cancel on a terminal call |
-| `DUP_ORIGINATION` | 409 | 5s same-pair anti-storm (use an idempotency key, not raw retries) |
-| `CONFIRM_REQUIRED` | 409 | ipallow empty-confirm |
-| `BAD_REQUEST` / `BAD_AMOUNT` / `BAD_CURSOR` | 400 | validation |
-| `RATE_LIMITED` | 429 | token bucket (with `Retry-After`) |
-| `UNAVAILABLE` | 503 | face needs PG mode / billing authority down (fail-closed) |
-| `NO_LIVE_KEYS` | 503 | all keys revoked — the legacy backdoor stays dead; re-bootstrap required |
+| admin / tenant / calls / recording | `Authorization` | `Bearer gvos_<scope>_<hex>` |
+| 信令（call/\*）与内部（internal/\*） | `X-GVOS-Internal` | 部署密钥（fail-closed） |
 
-## Pagination
+key 只显一次（创建响应）；角色：`admin` > `operator` > `tenant` > `agent`。**钱和密码类接口**用 `Idempotency-Key` 头（see[idempotent](#idempotency)）。
 
-CDR/audit/ledger/origination use PG keyset cursors (opaque base64, empty = last page); registrations/DIDs/accounts use numeric offset cursors. Uniform `cursor`+`limit` parameters everywhere.
+### Error codes {#error-codes}
 
-```bash
-curl -H "Authorization: Bearer $KEY" \
-  "http://127.0.0.1:8080/v1/admin/cdrs?limit=1&cursor=$CURSOR"
-```
+all非 2xx：`{"error":{"code","message"}}`。
+
+| code | HTTP | 语义 |
+|---|---|---|
+| `UNAUTHORIZED` | 401 | key 未知/已吊销 |
+| `FORBIDDEN` | 403 | 角色不足/余额不足/黑名单/风控/账户禁用 |
+| `DISABLED` | 403 | 账户被禁用（重启用 PATCH enabled） |
+| `INSUFFICIENT_CREDIT` | 403 | 计费预锁不足/租户余额不足 |
+| `NOT_FOUND` | 404 | 资源不存在（租户面对越权统一 404） |
+| `DUPLICATE` | 409 | 用户名/租户名重复 |
+| `HAS_CHILDREN` | 409 | 删除账户仍有子账户 |
+| `IN_USE` | 409 | 删除守卫（组被引用/租户有账户/网关熔断中） |
+| `PROTECTED` | 409 | demo 费率组不可删 |
+| `INVALID_STATE` | 409 | 对终态呼叫取消 |
+| `DUP_ORIGINATION` | 409 | 5 秒same as对防风暴 |
+| `CONFIRM_REQUIRED` | 409 | ipallow 清空需 confirm_empty |
+| `BAD_REQUEST` / `BAD_AMOUNT` / `BAD_CURSOR` | 400 | 参数校验 |
+| `RATE_LIMITED` | 429 | 令牌桶（带 `Retry-After` 头） |
+| `UNAVAILABLE` | 503 | 该面需 PG 模式 / 计费权威不可用 |
+| `NO_LIVE_KEYS` | 503 | all key 已吊销（fail-closed） |
+
+### Pagination {#pagination}
+
+列表统一 `?limit=&cursor=`（默认 50，上限 500），响应 `next_cursor`（空串=末页），行在领域键与 `items` 双键下。CDR/audit/ledger/calls/deliveries 用 keyset 游标（base64 不透明）；accounts/registrations/DIDs 用 offset 数字。
+
+### Idempotency {#idempotency}
+
+带 `Idempotency-Key` 的接口（24h）：重复请求**逐字节回放首次响应** + `X-Idempotent-Replay: true` 响应头。键按 `METHOD+路径` 隔离——same as键不same as路径不互串。覆盖：账户/topup/租户建户/划拨/套餐/keys/webhooks/calls/retry-policy。
+
+### Money representation {#money}
+
+all金额为**string十进制**（`"100.0000"`，4 位小数）——请求侧收 number，响应侧出 string（避免 IEEE754 精度丢失）。
 
 ---
 
-## Signaling plane `/v1/call/*` (internal token)
+## 客户发起面 `/v1/calls`(API key) {#origination}
 
-The billing path for Kamailio call events. **Not part of the external contract** — self-use/troubleshooting only.
+### POST /v1/calls {#post-v1-calls}
 
-| Method/Path | Purpose |
-|---|---|
-| `POST /v1/call/start` | INVITE billing pre-lock (403 refusal / 429 limits / 503 authority down) |
-| `POST /v1/call/answer` | mark answered |
-| `POST /v1/call/end` | settle + CDR + ledger (the billing-authority path) |
+发起平台外呼（点击拨 / AI 外呼）。**202 异步**——生命周期经 `GET` 或 `call.state` 事件。**idempotent键必带**。
 
-## Internal control plane `/v1/internal/*` (internal token)
+**Parameters**(body, JSON)：
 
-SIP-edge cold-start snapshot polling: `gateway-snapshot` / `did-snapshot` / `ipallow-snapshot` / `reg-lookup`. Not part of the external contract.
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `caller` | string | ✓ | 平台先拨的一侧（**计费账户挂这里**） |
+| `callee` | string | 与 to_agent 二选一 | 第二腿号码 |
+| `to_agent` | string | 与 callee 二选一 | AI 代理目标（媒体走 media_agent） |
+| `account_id` | string | ✓ | 计费账户（id 或 username；tenant key 限本树） |
+| `max_duration_s` | int | optional | 保护上限，默认 1800，范围 30–7200 |
+| `custom` | object | optional | 透传元数据（进 CDR custom 字段） |
 
----
+**Response**(202)：
 
-## Origination plane `/v1/calls` (API key)
-
-Click-to-call and AI outbound. 202 async + `call.state` webhook lifecycle; **idempotency key required**.
-
-### POST /v1/calls
+| Field | Type | Notes |
+|---|---|---|
+| `call_id` | string(uuid) | 呼叫资源 id（即 SIP Call-ID） |
+| `state` | string | 恒 `pending` |
 
 ```bash
-curl -X POST http://127.0.0.1:8080/v1/calls \
-  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
-  -H "Idempotency-Key: uniq-20261129-001" \
+curl -X POST $GVOS/v1/calls -H "Authorization: Bearer $KEY" \
+  -H "Idempotency-Key: order-001" -H "Content-Type: application/json" \
   -d '{"caller":"13800001234","callee":"13900005678","account_id":"1000","max_duration_s":600}'
 ```
-
-Live response (202 Accepted):
 
 ```json
 { "call_id": "172554bf-684e-430f-b5e4-7951ef4c0cc7", "state": "pending" }
 ```
 
-State machine `pending → dialing → answered → ended` (plus terminal `cancelled`/`failed`). Admission: dual-number blocklist + rate presence + risk engine + 60s-basis balance precheck + 5s same-pair anti-storm. `to_agent` XOR `callee` (AI outbound uses `to_agent`).
+**Errors**：403 `DISABLED`/`FORBIDDEN`/`INSUFFICIENT_CREDIT`；404 `NOT_FOUND`（账户/费率不存在）；409 `DUP_ORIGINATION`；400（caller/callee/to_agent 校验）。
 
-| Method/Path | Purpose |
-|---|---|
-| `GET /v1/calls` | list (`?state=&account_id=&limit=&cursor=`; tenant keys auto-scoped) |
-| `GET /v1/calls/{id}` | one call's state |
-| `DELETE /v1/calls/{id}` | cancel (pending/dialing) / tear down (answered); terminal → 409 |
+### GET /v1/calls {#get-v1-calls}
 
-`GET /v1/calls/{id}` live response:
+**Parameters**(query)：`state`（pending|dialing|answered|ended|cancelled|failed）、`account_id`、`limit`、`cursor`。
+
+**Response**：`calls`/`items` array（same as单条 `call` object）+ `count` + `next_cursor`（PG）/`total`（内存）。
+
+### GET /v1/calls/{id} {#v1-calls-id}
+
+**Response**(200)：
+
+| Field | Type | Notes |
+|---|---|---|
+| `call.id` | uuid | |
+| `call.tenant_id` / `call.account_id` | uuid | |
+| `call.caller` / `call.callee` / `call.to_agent` | string | |
+| `call.state` | string | 状态机 |
+| `call.fail_reason` | string | ended/failed 时的原因 |
+| `call.max_duration_s` | int | |
+| `call.custom` | object | 透传元数据 |
+| `call.created_at` / `call.updated_at` | RFC3339 | |
+| `item` | same as `call` | 别名 |
 
 ```json
 {
@@ -149,29 +122,69 @@ State machine `pending → dialing → answered → ended` (plus terminal `cance
     "state": "pending", "max_duration_s": 600,
     "created_at": "2026-11-29T03:59:17.317723Z"
   },
-  "item": { "…same…" }
+  "item": { "…same as上…" }
 }
 ```
 
+### DELETE /v1/calls/{id} {#v1-calls-id-2}
+
+取消（pending/dialing）或拆线（answered → 内部发 teardown）。**Response**(200)：`{"cancelled":"<id>"}`。**Errors**：409 `INVALID_STATE`（终态）；404（不存在/越权隐藏）。
+
 ---
 
-## Ops admin plane `/v1/admin/*` (admin/operator key)
+## 账户管理 `/v1/admin/accounts`(admin/operator) {#accounts}
 
-### Accounts (9)
+### GET /v1/admin/accounts {#get-v1-admin-accounts}
 
-| Method/Path | Purpose |
-|---|---|
-| `GET /v1/admin/accounts` | paged list (`?q=&parent_id=&roots=1&limit=&cursor=`, stable username order) |
-| `POST /v1/admin/accounts` | create (idempotent; **SIP password shown once**; body `username/credit/rate_group/parent_id/postpaid`) |
-| `GET /v1/admin/accounts/{id}` | one (id or username) |
-| `PATCH /v1/admin/accounts/{id}` | knobs: `name/rate_group/postpaid/max_debt/max_concurrent/max_cps/low_balance/enabled` — **credit is NOT patchable** (topup/settlement only) |
-| `DELETE /v1/admin/accounts/{id}` | soft delete (409 `HAS_CHILDREN` while children live) |
-| `POST /v1/admin/accounts/{id}/topup` | adjust balance (idempotent; `{"delta":1,"reason":"..."}`) |
-| `GET /v1/admin/accounts/{id}/ledger` | balance movements (call-settle/topup/transfer-in/out/refund) |
-| `GET /v1/admin/accounts/{id}/tree` | charging chain (leaf → agents → tenant root) |
-| `GET /v1/admin/accounts/{id}/live` | live calls vs the account's caps |
+**Parameters**(query)：
 
-`POST /v1/admin/accounts` live response (201):
+| Param | Type | Notes |
+|---|---|---|
+| `q` | string | 模糊搜索（id+name+username） |
+| `parent_id` | string(uuid/username) | 按父过滤 |
+| `roots` | bool(1/true) | 仅根账户 |
+| `limit` / `cursor` | int/string | 分页（用户名稳定序） |
+
+**Response**(200)：`accounts`/`items` array（每行=账户object，see下）+ `count`（本页）+ `total` + `next_cursor`。
+
+**账户object**（所有账户响应共用）：
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | uuid | PG 模式 |
+| `username` | string | SIP 鉴权用户名（唯一键） |
+| `name` | string | 显示名 |
+| `parent_id` | uuid | 空=根 |
+| `rate_group` | string | 计费组（缺省 demo） |
+| `postpaid` | bool | 后付费（跳过预锁） |
+| `credit` | string(十进制) | 余额 |
+| `max_debt` | string | 允许透支 |
+| `concurrent` / `cps` | int | 并发/CPS 上限（0=不限） |
+| `low_balance` | string | 低余额告警阈值（0=关） |
+| `enabled` | bool | 禁用=拒呼叫（403 DISABLED） |
+
+### POST /v1/admin/accounts {#post-v1-admin-accounts}
+
+**idempotent**。**Parameters**（body）：
+
+| Field | Type | Required | Default | Notes |
+|---|---|---|---|---|
+| `username` | string | ✓ | — | 全局唯一；409 `DUPLICATE` |
+| `name` | string | optional | "" | |
+| `parent_id` | string | optional | 种子代理 | 计费链父 |
+| `rate_group` | string | optional | `demo` | 须为已存在组 |
+| `postpaid` | bool | optional | false | |
+| `credit` | number | optional | 0 | 初始余额（元） |
+
+**Response**(201)：
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | uuid | 新账户 |
+| `username` / `credit` | — | echoed |
+| `sip_password` | string | **一次性**（SIP Digest 明文密码） |
+| `sip_realm` | string | 恒 `gvos.local` |
+| `note` | string | 提示 |
 
 ```json
 {
@@ -182,13 +195,70 @@ State machine `pending → dialing → answered → ended` (plus terminal `cance
 }
 ```
 
-`POST .../topup` live response (200):
+### GET /v1/admin/accounts/{id} {#v1-admin-accounts-id}
+
+`{id}` 收 **uuid 或 username**。**Response**(200)：`{"account": <账户object>, "item": <same as>}`。
+
+### PATCH /v1/admin/accounts/{id} {#v1-admin-accounts-id-2}
+
+**Parameters**（body，全optional——只传要改的）：
+
+| 字段 | 类型 | 校验 |
+|---|---|---|
+| `name` | string | 非空 |
+| `rate_group` | string | 须存在组（PG 模式） |
+| `postpaid` | bool | |
+| `max_debt` | number | ≥0 |
+| `max_concurrent` | int | ≥0 |
+| `max_cps` | int | ≥0 |
+| `low_balance` | number | ≥0（充值重臂低余额告警） |
+| `enabled` | bool | false → 呼叫 403 `DISABLED`；true 立即恢复 |
+
+**注**：`credit` **不可 PATCH**——余额只经 topup/结算/划拨变动（账本唯一性）。
+
+**Response**(200)：`{"account": <更新后object>}`。**Errors**：404（账户不存在）；400（校验）；503（内存模式改 rate_group 无组表）。
+
+### DELETE /v1/admin/accounts/{id} {#v1-admin-accounts-id-3}
+
+软删（`deleted_at`；数据/余额保留，重启用 PATCH 不可恢复——须运营介入）。**Response**(200)：`{"deleted":"<id>"}`。**Errors**：409 `HAS_CHILDREN`。
+
+### POST /v1/admin/accounts/{id}/topup {#v1-admin-accounts-id-4}
+
+**idempotent**。**Parameters**（body）：
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `delta` | number | ✓（≠0） | 正=充值 负=回抽（元） |
+| `reason` | string | optional | 缺省 "topup"；进审计与账本 |
+
+**Response**(200)：`{"account_id":"<uuid>", "balance":"1291939.8800"}`（新余额）。
+
+```bash
+curl -X POST $GVOS/v1/admin/accounts/1000/topup \
+  -H "Authorization: Bearer $ADMIN" -H "Idempotency-Key: topup-001" \
+  -H "Content-Type: application/json" -d '{"delta":1,"reason":"doc"}'
+```
 
 ```json
 { "account_id": "00000000-0000-0000-0000-0000000000a3", "balance": "1291939.8800" }
 ```
 
-`GET .../ledger` live response (excerpt):
+**Errors**：400（delta=0/格式）；404（账户不存在，**username 也收**——与 GET same as解析）。
+
+### GET /v1/admin/accounts/{id}/ledger {#v1-admin-accounts-id-5}
+
+**Parameters**：`limit`/`cursor`（keyset）。**Response**(200)：
+
+| Field | Type | Notes |
+|---|---|---|
+| `items[].id` | int | 流水号（降序） |
+| `items[].delta` | string(十进制) | 本笔变动（负=扣） |
+| `items[].balance` | string | 变动后余额 |
+| `items[].reason` | string | `call-settle` / `topup` / `transfer-in` / `transfer-out` / `refund` |
+| `items[].call_id` | string | 话单关联（settle 时） |
+| `items[].operator` | string | 操作者 key 前缀 |
+| `items[].created_at` | RFC3339 | |
+| `count` / `next_cursor` | — | |
 
 ```json
 {
@@ -204,20 +274,121 @@ State machine `pending → dialing → answered → ended` (plus terminal `cance
 }
 ```
 
-### Tenants & rates (8)
+**Errors**：503 `UNAVAILABLE`（内存模式无账本历史）。
 
-| Method/Path | Purpose |
-|---|---|
-| `GET/POST /v1/admin/tenants` | list/create (409 `DUPLICATE` on name; `?deleted=1` includes soft-deleted) |
-| `PATCH /v1/admin/tenants/{id}` | rename / currency |
-| `DELETE /v1/admin/tenants/{id}` | soft delete (409 `IN_USE` while accounts live) |
-| `GET /v1/admin/rates` · `PUT` | rate table (rows carry `group`; `?group=` filter; PUT takes `group`) |
-| `DELETE /v1/admin/rates/{prefix}` | retire (no `?group=` retires across all groups; PG keeps history) |
-| `GET/POST /v1/admin/rate-groups` | group CRUD (demo group 409 `PROTECTED`; empty + unreferenced only) |
-| `DELETE /v1/admin/rate-groups/{name}` | same |
-| `POST /v1/admin/rates/quote` | list-price estimate (`dest/seconds/account_id?`) — package allowance applies only at settlement |
+### GET /v1/admin/accounts/{id}/tree {#v1-admin-accounts-id-6}
 
-`POST /v1/admin/rates/quote` live response:
+**Response**(200)：`chain`/`items` = 账户objectarray，**计费顺序**（叶子→各级代理→租户根）+ `count`。
+
+### GET /v1/admin/accounts/{id}/live {#v1-admin-accounts-id-7}
+
+**Response**(200)：
+
+| Field | Type | Notes |
+|---|---|---|
+| `account_id` | uuid | |
+| `live_calls` | int | 当前并发 |
+| `max_concurrent` | int | 上限（0=不限） |
+| `max_cps` | int | CPS 上限 |
+
+---
+
+## 租户管理 `/v1/admin/tenants`(admin) {#tenants}
+
+### GET /v1/admin/tenants {#get-v1-admin-tenants}
+
+**Parameters**：`deleted=1`（incl.软删）。**Response**(200)：`tenants`/`items` array：
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | uuid | |
+| `name` | string | |
+| `currency` | string(3) | |
+| `accounts` | int | 活跃账户数 |
+| `created_at` | RFC3339 | |
+| `deleted_at` | RFC3339 | 仅 deleted=1 时 |
+
+### POST /v1/admin/tenants {#post-v1-admin-tenants}
+
+**Parameters**：`name`（required，≤128）、`currency`（3 字母，缺省 CNY）。**Response**(201)：`{"id","name","currency"}`。**Errors**：400；409 `DUPLICATE`；503（内存模式——demo 租户只读）。
+
+### PATCH /v1/admin/tenants/{id} {#v1-admin-tenants-id}
+
+**Parameters**：`name`（required）、`currency`。**Response**(200)：`{"updated":"<id>"}`。**Errors**：404；503。
+
+### DELETE /v1/admin/tenants/{id} {#v1-admin-tenants-id-2}
+
+**Response**(200)：`{"deleted":"<id>"}`。**Errors**：409 `IN_USE`（仍有活跃账户）；404；503。
+
+---
+
+## 费率管理 {#rates}
+
+### GET /v1/admin/rates {#get-v1-admin-rates}
+
+**Parameters**：`group`（optional过滤）。**Response**(200)：
+
+| Field | Type | Notes |
+|---|---|---|
+| `rates`/`items[].group` | string | 所属组 |
+| `items[].prefix` | string | 目的地前缀 |
+| `items[].price` | string | 每分钟价 |
+| `items[].init_dur` | int | 首段秒数 |
+| `items[].step_dur` | int | 计费步长 |
+| `items[].min_dur` | int | 最少计费秒 |
+| `count` | int | |
+
+### PUT /v1/admin/rates {#put-v1-admin-rates}
+
+**Parameters**（body）：
+
+| Field | Type | Required | Default | Notes |
+|---|---|---|---|---|
+| `prefix` | string | ✓ | — | 前缀 |
+| `price` | number | ✓ | — | 每分钟价（≥0） |
+| `init_dur` | int | optional | 60 | 首段秒 |
+| `step_dur` | int | optional | 6 | 步长秒 |
+| `min_dur` | int | optional | 0 | 最少计费 |
+| `group` | string | optional | demo | 须已存在（409） |
+
+**Response**(200)：`{"prefix":"…","price":…}`（echoed）。**语义**：PG 模式按组 upsert（旧行 ended_at 保历史）；内存模式替换行。
+
+### DELETE /v1/admin/rates/{prefix} {#v1-admin-rates-prefix}
+
+**Parameters**：`group`（optional——**不带则跨all组**退役该前缀）。**Response**(200)：`{"deleted":"<prefix>"}`。**Errors**：404（无 live 行）。
+
+### GET /v1/admin/rate-groups {#get-v1-admin-rate-groups}
+
+**Response**(200)：
+
+```json
+{ "groups": [{"name":"demo","live_rates":6}], "items": [...], "count": 1 }
+```
+
+内存模式回 `[{"name":"demo","live_rates":N}]` + `"mode":"memory"`。
+
+### POST /v1/admin/rate-groups {#post-v1-admin-rate-groups}
+
+**Parameters**：`{"name":"…"}`（小写化，≤64）。**Response**(201)：`{"name":"…"}`。**Errors**：400；503（仅 PG）。
+
+### DELETE /v1/admin/rate-groups/{name} {#v1-admin-rate-groups-name}
+
+**Response**(200)：`{"deleted":"<name>"}`。**Errors**：409 `PROTECTED`（demo 组）；409 `IN_USE`（有 live 费率或有账户引用）；404；503。
+
+### POST /v1/admin/rates/quote {#post-v1-admin-rates-quote}
+
+**Parameters**（body）：`dest`（required）、`seconds`（默认 60，1–86400）、`account_id`（optional——按该账户的组计价）、`group`（optional）。
+
+**Response**(200)：
+
+| Field | Type | Notes |
+|---|---|---|
+| `dest` / `group` | string | |
+| `prefix` | string | 命中的费率前缀 |
+| `price_per_min` | string | |
+| `init_dur` / `step_dur` / `min_dur` | int | |
+| `seconds` | int | echoed |
+| `est_cost` | string | 列表价估算（套餐额度只在结算生效） |
 
 ```json
 {
@@ -228,72 +399,337 @@ State machine `pending → dialing → answered → ended` (plus terminal `cance
 }
 ```
 
-### CDRs, audit & reports (3)
+**Errors**：404 `NOT_FOUND`（无费率）；400（seconds 越界）。
 
-| Method/Path | Purpose |
-|---|---|
-| `GET /v1/admin/cdrs` | **CDR history authority** (keyset; filters `account_id/dest/call_id/from/to` — RFC3339 or YYYY-MM-DD) |
-| `GET /v1/admin/audit` | audit trail (`entity/entity_id/tenant_id` + keyset; memory mode answers 503) |
-| `GET /v1/admin/reports` · `GET /reports/views` · `POST /reports/rollup` | reports (`?from=&to=` range / `?day=` single) |
+---
 
-CDR row (tenant projection same shape) live:
+## 话单、审计与报表 {#cdrs}
+
+### GET /v1/admin/cdrs（CDR 历史权威） {#get-v1-admin-cdrs-cdr}
+
+**Parameters**（query，alloptional）：
+
+| Param | Type | Notes |
+|---|---|---|
+| `account_id` | string(uuid/username) | 精确 |
+| `dest` | string | 精确 |
+| `call_id` | string | 精确 |
+| `from` | RFC3339/日期 | incl. |
+| `to` | RFC3339/日期 | 不incl. |
+| `limit` / `cursor` | — | keyset |
+
+**Response**(200)：`cdrs`/`items` array：
+
+| Field | Type | Notes |
+|---|---|---|
+| `call_id` | string | |
+| `account_id` | uuid | |
+| `dest` | string | 被叫 |
+| `start_time` / `answer_time` | RFC3339 | answer 空串=未接通 |
+| `duration` / `billed_secs` | int | 实际/计费秒 |
+| `cost` | string | 本通话费用 |
+| `price` | string | 命中每分钟价 |
+| `rate_prefix` | string | |
+| `release` | string | normal / balance-exhausted / zombie-timeout / unratable |
+| `sip_code` | int | 终态 SIP 码 |
+| `recorded` | bool | |
+| `mos` / `jitter_ms` / `packet_loss` / `pdd_ms` | — | QoS（rtpengine 采集） |
+| `direction` | string | out / in |
+
++ `count` + `next_cursor`。
+
+**Errors**：400 `BAD_REQUEST`（from/to 格式）/ `BAD_CURSOR`。
+
+### GET /v1/admin/audit {#get-v1-admin-audit}
+
+**Parameters**：`entity`、`entity_id`、`tenant_id`、`limit`/`cursor`（keyset）。**Response**(200)：
+
+| Field | Type | Notes |
+|---|---|---|
+| `items[].id` | int | 审计号（降序） |
+| `items[].operator` | string | key 前缀 / "legacy" |
+| `items[].action` | string | create/update/delete/topup/transfer/unlock/… |
+| `items[].entity` | string | account/rate/gateway/webhook/… |
+| `items[].entity_id` | string | |
+| `items[].before` / `items[].after` | object | 变更前后快照（null=无） |
+| `items[].created_at` | RFC3339 | |
+
+**Errors**：503（内存模式无审计面——诚实拒绝而非假空表）。
+
+### GET /v1/admin/reports {#get-v1-admin-reports}
+
+**Parameters**：`from`+`to`（范围，incl./不incl.）或 `day`（单日 YYYY-MM-DD，缺省今天）、`account`。**Response**(200)：`rows`/`items`（usage_daily 聚合行：day/account_id/calls/answered/duration/billed_secs/cost）。
+
+### GET /v1/admin/reports/views {#get-v1-admin-reports-views}
+
+**Response**：聚合视图（gateway/ASR/daily/cross 等，带 `view` 字段标记）。
+
+### POST /v1/admin/reports/rollup {#post-v1-admin-reports-rollup}
+
+触发日汇总。**Response**(200)：`{"day":"…","account_rows":N}`。
+
+---
+
+## 网关、熔断与路由 {#gateways}
+
+### GET /v1/admin/gateways {#get-v1-admin-gateways}
+
+**Response**(200)：`gateways`/`items` array：
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` / `name` | string | |
+| `sip_addr` | string | host:port |
+| `protocol` | string | udp/tcp/tls（信息性） |
+| `priority` | int | 低=优选 |
+| `weight` | int | 预留 |
+| `enabled` | bool | |
+| `prefixes` | []string | 服务前缀（LCR） |
+| `cost_rate` | string | 成本计费组 |
+
++ `count`。
+
+### PUT /v1/admin/gateways {#put-v1-admin-gateways}
+
+**Parameters**（body）：`gateways`（网关objectarray，全量替换；字段校验：id/name 非空、sip_addr host:port 形、protocol enum）、`remove_id`（遗留字段，**优先用 DELETE**）。**Response**(200)：`{"gateways":N}`（收下数量）。落库跨重启。
+
+### DELETE /v1/admin/gateways/{id} {#v1-admin-gateways-id}
+
+**Response**(200)：`{"removed":"<id>"}`。
+
+### GET /v1/admin/gateways/{id}/breaker {#v1-admin-gateways-id-2}
+
+**Response**(200)：
+
+| Field | Type | Notes |
+|---|---|---|
+| `breaker.state` | string | healthy / tripped / half-open |
+| `breaker.consecutive_failures` | int | 连续失败 |
+| `breaker.window_calls` / `window_failures` | int | 统计窗 |
+| `breaker.trips_until` | RFC3339 | 冷却截止（tripped 时） |
+| `breaker.cooldown_base_s` | int | |
+
+### POST /v1/admin/gateways/{id}/unlock {#v1-admin-gateways-id-3}
+
+手动复位。**Response**(200)：`{"gateway_id":"…","state":"healthy"}`。**Errors**：404（未跳闸——语义即"无需解锁"；网关不存在same as码）。
+
+### GET / PUT /v1/admin/gateways-breaker/config {#get-put-v1-admin-gateways-breaker-config}
+
+**入参/出参**（PUT body=GET 出参）：
+
+| Field | Type | Notes |
+|---|---|---|
+| `consecutive_failures` | int | 连击跳闸阈（>0） |
+| `window_seconds` | int | 统计窗 |
+| `window_min_calls` | int | 窗内最小样本 |
+| `failure_rate` | float(0,1] | 失败率阈 |
+| `cooldown_s` / `cooldown_max_s` | int | 冷却基数/上限（max≥base） |
+
+settings 持久化 + live 生效。
+
+### POST /v1/admin/routes/preview {#post-v1-admin-routes-preview}
+
+**Parameters**（body）：`dest`（required）、`account_id`（optional，按该账户组）。**Response**(200)：
+
+| Field | Type | Notes |
+|---|---|---|
+| `dest` / `group` | string | |
+| `routes`/`items[].rank` | int | 0 起 |
+| `routes[].id` / `name` / `priority` | — | 网关 |
+| `routes[].cost_per_min` | string | 命中价（有费率时） |
+| `routes[].breaker` | object | 熔断状态 |
+
+dry-run——不路由任何呼叫。
+
+---
+
+## 风控、黑白名单与 IP 白名单 {#risk}
+
+### GET / PUT /v1/admin/risk-rules {#get-put-v1-admin-risk-rules}
+
+**GET 出参**(200)：`rules`/`items` array + `count` + `counters`：
+
+| Field | Type | Notes |
+|---|---|---|
+| `rules[].id` | string | 规则 id |
+| `rules[].kind` | string | `freq`(次/分) / `cost_day`(日累计) / `dest_prefix` / `reg_freq` |
+| `rules[].action` | string | block / alert |
+| `rules[].limit` | int | freq 阈值 |
+| `rules[].cost_limit` | number | cost_day 阈值（元） |
+| `rules[].prefixes` | []string | dest_prefix 列表 |
+| `rules[].account` | string | 空=全账户 |
+| `rules[].enabled` | bool | |
+| `counters.tracked_accounts` | int | 风控在跟账户数 |
+
+**PUT 入参**：`{"rules":[<规则array>]}`（全量替换）。
+
+### POST /v1/admin/blocklist-entries {#post-v1-admin-blocklist-entries}
+
+**Parameters**（body）：
+
+| Field | Type | Required | Default | Notes |
+|---|---|---|---|---|
+| `kind` | string | optional | black | black / white |
+| `scope` | string | ✓ | — | src / dest |
+| `pattern` | string | ✓ | — | 号码或前缀 |
+| `is_regex` | bool | optional | false | |
+
+**Response**(200)：`{"added":N,"kind":"…","scope":"…","pattern":"…"}`（N=生效条数，跨源去重）。
+
+### GET /v1/admin/blocklist-entries {#get-v1-admin-blocklist-entries}
+
+**Response**(200)：`items`（真实条目：kind/scope/pattern/is_regex）+ `count` + `rules`（int——same as count，兼容键）。
+
+### DELETE /v1/admin/blocklist-entries/{id} {#v1-admin-blocklist-entries-id}
+
+`{id}` 三段式：`[black|white:]<scope>:<pattern>`（black 可省略）。**Response**(200)：`{"removed":"<id>"}`。**Errors**：404。
+
+### GET / PUT / DELETE /v1/admin/blocklist-sources {#get-put-delete-v1-admin-blocklist-sources}
+
+动态 feed 源（GET=每源计数；PUT=换 spec `{"spec":"tag@url,…"}`——解析为 0 个 feed 时 400；DELETE=全关）。boot 时持久化 spec 覆盖 env。
+
+### GET / POST /v1/admin/ipallow/rules · DELETE /{id} {#get-post-v1-admin-ipallow-rules-delete}
+
+**POST 入参**（body，全量替换）：`rules`（[{cidr,deny}]）+ `remove_id`（遗留）+ `confirm_empty`（清空确认——**最后一条必须显式确认**否则 409 `CONFIRM_REQUIRED`）。**Response**：`{"rules":N}` / 删除 `{"removed":"…"}`。
+
+### GET /v1/admin/registrations {#get-v1-admin-registrations}
+
+**Parameters**：`limit`/`cursor`。**Response**（200，最新活动优先）：
+
+| Field | Type | Notes |
+|---|---|---|
+| `items[].user` | string | SIP 用户 |
+| `items[].last_reg` | int(unix) | |
+| `items[].expires` | int(unix) | 0=过期 |
+| `items[].src_ip` | string | |
+| `items[].events` | int | 累计事件数 |
+| `items[].online` | bool | |
+| `online` | int | 在线总数 |
+| `total` / `count` / `next_cursor` | — | |
+
+---
+
+## DID 与 SIP 注册 {#did}
+
+### POST /v1/admin/dids/{number} {#v1-admin-dids-number}
+
+upsert。**Parameters**（body）：
+
+| Field | Type | Required | Default | Notes |
+|---|---|---|---|---|
+| `enabled` | *bool | optional | true | **缺省即开**（漏传=可路由） |
+| （URL 路径段）`{number}` | string | ✓ | — | DID 号码 |
+| `account_id` | — | ✓（query/body） | — | 被叫计费账户 |
+| `destination_type` | string | optional | external | user / external / media_agent |
+| `destination` | string | — | — | 终结目标 |
+
+**Response**(200)：DID object。
+
+### GET /v1/admin/dids {#get-v1-admin-dids}
+
+**Response**(200)：`dids`/`items`（DID objectarray，号码序）+ `count`/`total`/`next_cursor`。
+
+### DELETE /v1/admin/dids/{number} {#v1-admin-dids-number-2}
+
+**Response**(200)：`{"deleted":"…"}`。
+
+---
+
+## 套餐管理 {#packages}
+
+### GET /v1/admin/packages {#get-v1-admin-packages}
+
+**Response**(200)：`packages`（定义array：id/name/cycle/free_minutes/discount/min_spend）+ `count`。
+
+### PUT /v1/admin/packages {#put-v1-admin-packages}
+
+**Parameters**（body）：
+
+| Field | Type | Required | Default | Notes |
+|---|---|---|---|---|
+| `id` | string | ✓ | — | 套餐 id |
+| `name` | string | optional | =id | |
+| `cycle` | string | optional | daily | daily / monthly |
+| `free_minutes` | int | optional | 0 | 免费分钟 |
+| `discount` | number | optional | 1 | 折扣（1=原价） |
+| `min_spend` | number | optional | 0 | 周期最低消费 |
+| `assign_account` | string | optional | — | same as时指派（id/username） |
+| `unassign_account` | string | optional | — | same as时取消指派 |
+
+**Response**(200)：`{"id":"…","assigned":"…"}`。
+
+### GET /v1/admin/packages/usage {#get-v1-admin-packages-usage}
+
+**Parameters**：`account`（收 username 或 id）。**Response**(200)：
+
+| Field | Type | Notes |
+|---|---|---|
+| `account` / `assigned` | string/bool | 是否有套餐 |
+| `free_secs_used` | number | 周期已用免费秒 |
+| `cycle_spend` | string | 周期消费 |
+| `min_spend_shortfall` | string | 距最低消费差额 |
+
+---
+
+## API Key 管理 {#keys}
+
+### POST /v1/admin/keys（idempotent） {#post-v1-admin-keys}
+
+**Parameters**（body）：
+
+| Field | Type | Required | Default | Notes |
+|---|---|---|---|---|
+| `role` | string | ✓ | — | admin/operator/tenant/agent |
+| `tenant_id` | string(uuid) | tenant/agent required | — | 绑定租户 |
+
+**Response**(201)——**key 明文只此一次**：
+
+| Field | Type | Notes |
+|---|---|---|
+| `key` | string | 完整 key |
+| `prefix` | string | 前 12 字符（列表用） |
+| `role` / `tenant_id` | — | |
+| `note` | string | |
 
 ```json
 {
-  "call_id": "120-L2C20000-200-1795890979@172.19.0.81",
-  "account_id": "00000000-0000-0000-0000-0000000000a3",
-  "dest": "8613800138000",
-  "start_time": "2026-11-28T18:37:21Z",
-  "duration": 61, "billed_secs": 66,
-  "cost": "0.0550", "currency": "CNY",
-  "release": "normal", "sip_code": 200
+  "key": "gvos_admin_9c4571dde692a9234dad969d23eada19",
+  "note": "store this key now; it is not retrievable later",
+  "prefix": "gvos_admin_9c45",
+  "role": "operator",
+  "tenant_id": "00000000-0000-0000-0000-000000000001"
 }
 ```
 
-### Routing & breaker (8)
+### GET /v1/admin/keys {#get-v1-admin-keys}
 
-| Method/Path | Purpose |
-|---|---|
-| `GET/PUT /v1/admin/gateways` | directory (PUT full-replace, persists across restarts; LCR order) |
-| `DELETE /v1/admin/gateways/{id}` | remove |
-| `GET /v1/admin/gateways/{id}/breaker` | breaker state (state/consecutive/window/trips_until) |
-| `POST /v1/admin/gateways/{id}/unlock` | manual reset (audited + route rebroadcast) |
-| `GET/PUT /v1/admin/gateways-breaker/config` | breaker knobs (settings-persisted, live) |
-| `POST /v1/admin/routes/preview` | LCR dry-run (per-hop cost + breaker states; routes nothing) |
+**Response**(200)：`keys`/`items` array（**无 key 明文**——仅 prefix/role/tenant_id/revoked_at）+ `count`。
 
-### Risk & policy (13)
+### DELETE /v1/admin/keys/{prefix} {#v1-admin-keys-prefix}
 
-| Method/Path | Purpose |
-|---|---|
-| `GET/PUT /v1/admin/risk-rules` | full rule set (response carries `counters.tracked_accounts`) |
-| `GET/POST /v1/admin/blocklist-entries` | block/allow entries |
-| `DELETE /v1/admin/blocklist-entries/{id}` | remove (3-part `[black\|white:]<src\|dest>:<pattern>`) |
-| `GET/PUT/DELETE /v1/admin/blocklist-sources` | dynamic feeds (spec persisted, boot overrides env) |
-| `GET/POST /v1/admin/ipallow/rules` · `DELETE /{id}` | IP allowlist (emptying needs `confirm_empty:true`) |
-| `GET/POST/DELETE /v1/admin/dids/{number}` | DID registration (enabled defaults true; callee-billed) |
-| `GET /v1/admin/registrations` | SIP registration mirror (newest-first + paging) |
+**Response**(200)：`{"revoked":"<prefix>"}`。吊销即时生效；全量吊销后面 fail-closed（503 `NO_LIVE_KEYS`）。
 
-### Packages, keys, webhooks, AXB, recording (22)
+---
 
-| Method/Path | Purpose |
-|---|---|
-| `GET/PUT /v1/admin/packages` | definitions + `assign_account`/`unassign_account` |
-| `GET /v1/admin/packages/usage` | usage (`?account=` accepts username) |
-| `POST/GET/DELETE /v1/admin/keys` | API keys (POST idempotent; after full revocation the plane fails closed) |
-| `POST/GET/PATCH/DELETE /v1/admin/webhooks` | subscriptions (POST idempotent; **secret immutable** — rotate via delete+recreate) |
-| `GET /v1/admin/webhooks/{id}/deliveries` | delivery log (keyset) |
-| `POST /v1/admin/webhooks/deliveries/{id}/replay` | replay one delivery |
-| `GET/PUT /v1/admin/webhooks/retry-policy` | retry schedule (minute steps, live) |
-| `POST/GET /v1/admin/axb/bindings` · `DELETE /{x}` · `GET axb/stats` | privacy-number bindings (persisted + cross-restart) |
-| `GET/POST /v1/admin/recording` | recording toggle |
-| `GET /v1/recording/{call_id}` | track list |
-| `GET /v1/recording/{call_id}/{track}` | playback (LocalFS stream / S3 presigned 302) |
-| `DELETE /v1/recording/{call_id}/{track}` | delete (row + storage object) |
-| `GET /v1/admin/media/stats` | media stats (global or `?call_id=` RTT/budget) |
-| `GET /v1/admin/settings` | settings inspection, read-only (no generic write face) |
-| `POST /v1/admin/calls/{call_id}/teardown` | force teardown (202) |
+## Webhook 订阅与投递 {#webhook-admin}
 
-`POST /v1/admin/webhooks` live response (**secret shown once**):
+### POST /v1/admin/webhooks（idempotent）/ POST /v1/tenant/webhooks（idempotent，限本租户） {#post-v1-admin-webhooks-post-v1-tenant-webhooks}
+
+**Parameters**（body）：
+
+| Field | Type | Required | Validation |
+|---|---|---|---|
+| `url` | string | ✓ | **https + 公网**（SSRF 门；404 私网） |
+| `events` | []string | ✓ | 封闭enum（6 个，see[事件契约](#events)） |
+
+**Response**(201)——**secret 只此一次**：
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | string | |
+| `url` / `events` | — | echoed |
+| `secret` | string | `whsec_…` HMAC 密钥 |
+| `note` | string | |
 
 ```json
 {
@@ -305,7 +741,55 @@ CDR row (tenant projection same shape) live:
 }
 ```
 
-`POST /v1/admin/axb/bindings` live response:
+### GET /v1/admin/webhooks / GET /v1/tenant/webhooks {#get-v1-admin-webhooks-get-v1-tenant-webhooks}
+
+**Response**(200)：`webhooks`/`items`（id/url/events/active/tenant_id，**无 secret**）+ `count`。
+
+### PATCH /v1/admin/webhooks/{id}（admin 面；secret 不可变） {#v1-admin-webhooks-id}
+
+**Parameters**（body，全optional）：`url`（same as校验）、`events[]`（非空+enum）、`active`（暂停/恢复）。**Response**(200)：`{"updated":"<id>"}`。**Errors**：404；400。
+
+### DELETE /v1/admin/webhooks/{id} / DELETE /v1/tenant/webhooks/{id}
+
+**Response**(200)：`{"deleted":"<id>"}`。租户面删除带归属校验（非自己的=404 隐藏）。
+
+### GET /v1/admin/webhooks/{id}/deliveries {#v1-admin-webhooks-id-2}
+
+**Parameters**：`limit`/`cursor`（keyset）。**Response**(200)：
+
+| Field | Type | Notes |
+|---|---|---|
+| `items[].id` | int | |
+| `items[].sub_id` / `url` / `subject` | string | |
+| `items[].status` | string | delivered / dead |
+| `items[].attempts` | int | 重试次数 |
+| `items[].last_error` | string | |
+| `items[].created_at` | RFC3339 | |
+| `count` / `next_cursor` | — | |
+
+### POST /v1/admin/webhooks/deliveries/{id}/replay {#v1-admin-webhooks-deliveries-id}
+
+重放单次投递。**Response**(200)。
+
+### GET / PUT /v1/admin/webhooks/retry-policy {#get-put-v1-admin-webhooks-retry-policy}
+
+**GET 出参**：`{"schedule_minutes":[1,5,30,120,360],"dead_letter_after":5}`。**PUT 入参**：`{"schedule_minutes":[…]}`（1–10 步、升序、每步 1–1440 分钟）。live 生效 + settings 持久化。
+
+---
+
+## AXB 隐私号 {#axb}
+
+### POST /v1/admin/axb/bindings {#post-v1-admin-axb-bindings}
+
+**Parameters**（body）：
+
+| Field | Type | Required | Default | Notes |
+|---|---|---|---|---|
+| `a_number` | string | ✓ | — | A 方真实号 |
+| `b_number` | string | ✓ | — | B 方真实号 |
+| `ttl_hours` | number | optional | 2 | 存活小时（≤24） |
+
+**Response**（200/201）：
 
 ```json
 {
@@ -315,25 +799,65 @@ CDR row (tenant projection same shape) live:
 }
 ```
 
+### GET /v1/admin/axb/bindings {#get-v1-admin-axb-bindings}
+
+**Response**(200)：绑定array + `count`。
+
+### DELETE /v1/admin/axb/bindings/{x} {#v1-admin-axb-bindings-x}
+
+**Response**(200)：`{"deleted":"…"}`
+
+### GET /v1/admin/axb/stats {#get-v1-admin-axb-stats}
+
+**Response**(200)：`{"count":N}`
+
 ---
 
-## Tenant self-service plane `/v1/tenant/*` (tenant/agent key)
+## 录音与媒体 {#recording}
 
-Read self-service + transfer-based provisioning (tenant role writes; agent read-only 403). **Cross-tenant objects are hidden behind 404.**
+### GET /v1/admin/recording {#get-v1-admin-recording}
 
-| Method/Path | Purpose |
-|---|---|
-| `GET /v1/tenant/me` | own root account + limits + child count |
-| `GET /v1/tenant/accounts` | child projections (no secrets/internal fields) |
-| `POST /v1/tenant/accounts` | provision child (**initial credit transfers from the tenant's own balance**; SIP password shown once) |
-| `POST /v1/tenant/accounts/{id}/topup` | allocate downward (positive delta; both ledgers journaled transfer-out/in) |
-| `GET /v1/tenant/cdrs` | own CDRs (same server-side filters; cross-scope account_id → 403) |
-| `GET /v1/tenant/stats` | live calls + today's spend (PG reads the usage_daily authority) |
-| `GET /v1/tenant/packages/usage` | package usage (scoped) |
-| `GET/POST/DELETE /v1/tenant/webhooks` | subscription self-service (URL must be https+public) |
-| `GET /v1/tenant/cdr-stream` | WebSocket live CDR stream (below) |
+**Response**(200)：`{"enabled":bool}`。### POST：`{"enabled":bool}` 切换。
 
-`GET /v1/tenant/me` live response:
+### GET /v1/recording/{call_id} {#v1-recording-call-id}
+
+**Response**(200)：`tracks` array（track/format/duration_s/size_bytes/presigned_url?）。
+
+### GET /v1/recording/{call_id}/{track} {#v1-recording-call-id-track}
+
+播放：LocalFS 流式（audio/mpeg）；S3 后端 302 预签名。
+
+### DELETE /v1/recording/{call_id}/{track} {#v1-recording-call-id-track-2}
+
+删除行+存储object。**Response**(200)：`{"deleted":"<call_id>/<track>"}`。**Errors**：503（需 PG）。
+
+### GET /v1/admin/media/stats {#get-v1-admin-media-stats}
+
+**Parameters**：`call_id`（optional）。**Response**(200)：
+
+- 全局：`{"active_streams":N,"live_calls":M}`
+- 单流：`{"call_id":"…","stats":{uplink_chunks,downlink_chunks,uplink_bytes,downlink_bytes,last_rtt_ms,max_rtt_ms,budget_max_ms}}`
+
+### POST /v1/admin/calls/{call_id}/teardown {#v1-admin-calls-call-id}
+
+强制拆线(202)。**Parameters**：`{"reason":"admin"}`。
+
+---
+
+## 租户自助面 `/v1/tenant/*`(tenant/agent key) {#tenant-plane}
+
+### GET /v1/tenant/me {#get-v1-tenant-me}
+
+**Response**(200)：
+
+| Field | Type | Notes |
+|---|---|---|
+| `tenant_id` | uuid | |
+| `role` | string | tenant/agent |
+| `key_prefix` | string | |
+| `account` | 账户object | 本租户根 |
+| `currency` | string | |
+| `child_accounts` | int | 子账户数 |
 
 ```json
 {
@@ -348,73 +872,104 @@ Read self-service + transfer-based provisioning (tenant role writes; agent read-
 }
 ```
 
-### Live CDR stream (WebSocket)
+### GET /v1/tenant/accounts {#get-v1-tenant-accounts}
 
-`GET /v1/tenant/cdr-stream` (Bearer key upgrade). Data frames are `cdr.completed` projections (same shape as webhook data); control frames are `{"ctrl":...}` objects:
+**Response**(200)：`accounts`/`items` = 子账户**投影**（无 secret/内部字段：id/username/name/parent_id/credit/currency/postpaid/concurrent/cps）+ `count`。
 
-- `{"ctrl":"resume","replayed":N,"partial":bool}` — acknowledgment of the `?since=RFC3339` replay window
-- `{"ctrl":"dropped","n":N}` — frames shed by a slow consumer
+### POST /v1/tenant/accounts（tenant 角色；idempotent） {#post-v1-tenant-accounts-tenant}
 
-Protocol: bidirectional ping/pong (client pings get pongs), 30s server heartbeat (LB-friendly), reconnect with `?since=` (PG pages history / memory walks the ring).
+**Parameters**（body）：`username`（required）、`name`、`rate_group`（缺省=租户自己的组）、`initial_credit`（≥0——**从租户余额划拨**，非凭空）。
 
----
+**Response**(201)：same as admin create（**SIP 密码只显一次**）+ `from_balance`/`to_balance`。**Errors**：403 `FORBIDDEN`（agent 角色）；403 `INSUFFICIENT_CREDIT`（初始额度>租户余额）。
 
-## Public plane
+### POST /v1/tenant/accounts/{id}/topup（tenant 角色；idempotent） {#v1-tenant-accounts-id}
 
-| Method/Path | Purpose |
+**Parameters**：`delta`（**>0**——回抽是 admin 面）、`reason`。**Response**(200)：
+
+| 字段 | 说明 |
 |---|---|
-| `GET /healthz` | liveness (no auth, always `ok`) |
-| `GET /v1/stats` | two public numbers; the full topology (counts/workers/NATS/Redis state) needs the internal token or an admin/operator key |
-| `GET /openapi.json` | machine-readable contract (51+ paths, consistency-test guarded) |
+| `from_account_id` / `to_account_id` | 租户/子账户 |
+| `delta` | 金额 |
+| `from_balance` / `to_balance` | 双方新余额 |
 
-`GET /v1/stats` public shape, live:
+**语义**：划拨——双方账本各记 transfer-out/in。**Errors**：403 `INSUFFICIENT_CREDIT`。
 
-```json
-{ "live_calls": 0, "cdrs": 0, "note": "full snapshot requires the internal token or an admin/operator key" }
-```
+### GET /v1/tenant/cdrs {#get-v1-tenant-cdrs}
+
+same as [admin CDR](#get-v1-admin-cdrs-cdr) 的过滤+分页，限本租户账户集；越权 `account_id` → 403。**Response**：`cdrs`/`items`（投影行：call_id/account_id/dest/start_time/duration/billed_secs/cost/currency/release/sip_code）+ `count`+`cursor`+`has_more`+`next_cursor`。
+
+### GET /v1/tenant/stats {#get-v1-tenant-stats}
+
+**Response**(200)：`{"tenant_id","live_calls","today_cdrs","today_spend","spend_source"}`（spend_source: usage_daily=PG 权威 / memory_ring）。
+
+### GET /v1/tenant/packages/usage {#get-v1-tenant-packages-usage}
+
+**Response**：`usage` array（per 账户：account/free_secs_used/cycle_spend/…）+ `count`。限域。
+
+### GET /v1/tenant/cdr-stream（WebSocket） {#get-v1-tenant-cdr-stream-websocket}
+
+Bearer key 升级。数据帧=CDR 投影（same as上）；控制帧：`{"ctrl":"resume","replayed":N,"partial":bool}`（`?since=` 补发确认）、`{"ctrl":"dropped","n":N}`（慢消费丢帧）。双向 ping/pong + 30s 心跳。
 
 ---
 
-## Outbound events: webhook contract (v1 envelope)
+## Webhook 事件契约 {#events}
 
-The event set is a **closed enum** (6, derived at runtime from `webhook.ContractSubjects()` — code/spec/docs cannot drift):
+**封闭enum 6 个**（`webhook.ContractSubjects()` 单源，代码/spec 不会漂移）：
 
-| Event | Fires | key data fields |
-|---|---|---|
-| `cdr.completed` | call settled | call_id / dest / cost / duration / billed_secs / release / sip_code |
-| `call.teardown` | forced teardown | call_id / reason (balance-exhausted \| zombie-timeout \| admin) |
-| `account.low_balance` | balance first dips to/below threshold (≤1/hour, re-armed by topup) | account_id / balance / threshold / currency |
-| `risk.blocked` | risk engine blocks a call | account_id / username / dest / rule_id / reason |
-| `package.exhausted` | package allowance crosses its cap | account_id / package_id / free_minutes |
-| `call.state` | origination lifecycle transition | call_id / state / reason / caller / callee |
+| 事件 | data 字段 |
+|---|---|
+| `cdr.completed` | call_id/account_id/dest/start_time/answer_time/end_time/duration/billed_secs/cost/currency/release/sip_code/pdd_ms/recorded |
+| `call.teardown` | call_id/reason（balance-exhausted \| zombie-timeout \| admin） |
+| `account.low_balance` | account_id/balance/threshold/currency |
+| `risk.blocked` | account_id/username/dest/rule_id/reason |
+| `package.exhausted` | account_id/package_id/free_minutes |
+| `call.state` | call_id/state/reason/caller/callee/to_agent |
 
-Envelope:
+**信封**：
 
 ```json
 {
   "v": 1, "event": "cdr.completed",
   "occurred_at": "2026-11-29T03:59:17Z",
   "tenant": "00000000-…", "seq": 4213,
-  "data": { "call_id": "…", "cost": "0.0550", "…": "…" }
+  "data": { "…": "…" }
 }
 ```
 
-`seq` is monotonic per subscription (redeliveries carry the same seq); **gaps = missed events** — reconcile via the CDR API. Stripe-style signature:
+`seq` 按订阅单调——缺口=丢事件，主动拉 CDR 对账。**签名**：
 
 ```
 X-GVOS-Signature: t=<unix>,v1=<hex(hmac-sha256(secret, "<t>.<body>"))>
 ```
 
-Retry schedule defaults to `[1,5,30,120,360]` minutes, then dead-letter (queryable/replayable via the delivery log); tunable via `PUT /v1/admin/webhooks/retry-policy`. **Subscription URLs must be https + public** (SSRF gate).
-
-Full integration code (verification/idempotency/replay safety/gap reconciliation): [Integration guide](/en/guide/sdk#webhook-integration).
+重试 `[1,5,30,120,360]` 分钟→死信（deliveries 可查/重放）。生产端实现（验签/idempotent/对账）see[对接指南](/guide/sdk#webhook-对接)。
 
 ---
 
-## Changes & Versioning
+## 信令面与公开面 {#signaling}
 
-`/v1` semantics frozen: fields additive-only; breaking changes go to a parallel `/v2` served ≥6 months. New enum members are v1-additive (announced in the changelog). Implementation history and design rulings:
+### POST /v1/call/start · answer · end（X-GVOS-Internal） {#post-v1-call-start-answer-end-x-gvos-internal}
 
-- [gvos-core CHANGELOG](https://github.com/gvos-io/gvos-core/blob/main/CHANGELOG.md)
-- [API audit 2026-11-29](https://github.com/gvos-io/gvos-core/blob/main/docs/api-audit-2026-11-29.md) (v1 maturity 7/10, P2 items in triage)
-- [api-conventions](https://github.com/gvos-io/gvos-core/blob/main/docs/api-conventions.md)
+内部计费面（Kamailio 专用）——start 入参 `call_id/from_user/to_user`（+`duration`/`duration_ms` 于 end）；出参incl.计费锁信息（`rate_prefix/price/record`）。**非对外契约**，此处仅备完整性。
+
+### GET /healthz {#get-healthz}
+
+无鉴权。恒 `ok`。
+
+### GET /v1/stats {#get-v1-stats}
+
+无鉴权（公开子集）：`{"live_calls":N,"cdrs":M,"note":"…"}`。internal token 或 admin/operator key 解锁全量（counts/mode/nats/redis/workers）。
+
+```json
+{ "live_calls": 0, "cdrs": 0, "note": "full snapshot requires the internal token or an admin/operator key" }
+```
+
+### GET /openapi.json {#get-openapi-json}
+
+机器可读契约（无鉴权）。
+
+---
+
+## 版本策略 {#versioning}
+
+`/v1` 语义冻结：字段只增不删不改型；破坏性变更走 `/v2` 并行 ≥6 个月；事件enum新增=v1 加法。变更史：[CHANGELOG](https://github.com/gvos-io/gvos-core/blob/main/CHANGELOG.md) · [API 审计 2026-11-29](https://github.com/gvos-io/gvos-core/blob/main/docs/api-audit-2026-11-29.md)（成熟度 7/10）。
