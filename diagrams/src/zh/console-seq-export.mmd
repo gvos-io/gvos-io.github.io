@@ -1,0 +1,28 @@
+%%{init: {'look': 'classic'}}%%
+sequenceDiagram
+    actor U as 用户
+    participant W as console-web
+    participant A as console-api
+    participant PG as console PG
+    participant Q as Redis/队列(可选)
+    participant Wk as worker(同进程)
+    participant C as gvos-core
+    participant S as 对象存储/本地盘
+
+    U->>W: 导出 CDR
+    W->>A: POST /api/v1/tasks {type:cdr_export, query...}
+    A->>PG: INSERT task pending
+    A->>Q: LPUSH task queue
+    A-->>W: task_id
+    Wk->>Q: BRPOP / 或 PG SKIP LOCKED
+    Wk->>PG: status=running
+    loop 分页
+        Wk->>C: GET /v1/admin/cdrs?cursor
+        C-->>Wk: page
+        Wk->>S: append CSV
+        Wk->>PG/Q: progress++
+    end
+    Wk->>PG: succeeded + result_uri
+    U->>W: 轮询/刷新任务
+    W->>A: GET /api/v1/tasks/{id}
+    A-->>W: download url

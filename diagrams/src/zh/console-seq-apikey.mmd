@@ -1,0 +1,16 @@
+%%{init: {'look': 'classic'}}%%
+sequenceDiagram
+    actor U as 超管
+    participant W as console-web
+    participant A as console-api
+    participant C as gvos-core
+    participant PG as console PG
+
+    U->>W: 创建 core API Key
+    W->>A: POST /api/v1/ops/keys
+    A->>A: RBAC ops.keys.write
+    A->>C: POST /v1/admin/keys
+    C-->>A: 明文 key（仅此一次）+ 前缀
+    A->>PG: audit key.create（只记前缀）
+    A-->>W: 明文（响应一次）
+    W-->>U: 强制复制提示；列表稍后仅前缀

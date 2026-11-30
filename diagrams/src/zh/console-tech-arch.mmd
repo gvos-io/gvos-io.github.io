@@ -1,0 +1,30 @@
+%%{init: {'look': 'classic', 'flowchart': {'curve': 'basis', 'nodeSpacing': 36, 'rankSpacing': 44, 'padding': 14}}}%%
+flowchart TB
+  WEB["Browser · web/<br/>Vue3 + TS + Vite + Arco<br/>/ops/* 运营台 · /portal/* 租户台"]
+
+  subgraph API["api/ console-api · Go net/http"]
+    direction LR
+    AUTH["auth"]
+    RBAC["rbac"]
+    AUDIT["audit"]
+    BFF["bff · core client"]
+  end
+
+  STORE["store · console PostgreSQL<br/>+ Redis* 可选"]
+  CORE["gvos-core :8080<br/>/v1/admin · tenant · stats · recording"]
+  NATS["NATS · P2 只读订阅 gvos.>"]
+
+  WEB -->|"HTTPS + JWT"| API
+  AUTH & RBAC & AUDIT --> STORE
+  BFF -->|"Bearer API Key"| CORE
+  BFF -.->|"可选"| NATS
+
+  style WEB fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+  style AUTH fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+  style RBAC fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+  style AUDIT fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+  style BFF fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+  style STORE fill:#f4f7fb,stroke:#7a93b0,color:#1d2c40
+  style CORE fill:#e8f5ec,stroke:#0f6e56,color:#1a3a2a
+  style NATS fill:#f5f0e8,stroke:#b58a4a,color:#3a2f1d
+  style API fill:#f7f9f7,stroke:#9db8a6,color:#1a3a2a

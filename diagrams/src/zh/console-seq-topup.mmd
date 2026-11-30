@@ -1,0 +1,22 @@
+%%{init: {'look': 'classic'}}%%
+sequenceDiagram
+    actor U as 财务
+    participant W as console-web
+    participant A as console-api
+    participant PG as console PostgreSQL
+    participant C as gvos-core
+
+    U->>W: 填写金额并确认
+    W->>A: POST /api/v1/ops/accounts/{id}/topup<br/>Idempotency-Key: K<br/>JWT
+    A->>A: 校验 JWT + ops.accounts.topup
+    A->>PG: 查 idem(user,K,route)
+    alt 已有相同 request_hash 记录
+        PG-->>A: 首次响应
+        A-->>W: 原样返回（不重复调 core）
+    else 无记录或首次
+        A->>C: POST /v1/admin/accounts/{id}/topup<br/>Idempotency-Key: K<br/>Bearer CORE_KEY
+        C-->>A: 200/4xx 业务结果
+        A->>PG: 写入 idempotency + audit account.topup
+        A-->>W: 转发结果
+        W-->>U: 成功/失败提示
+    end

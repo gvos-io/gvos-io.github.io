@@ -1,24 +1,32 @@
-flowchart TB
-    subgraph CONSOLED["gvos-console · deliberately thin"]
-        WEB["web · Vue 3 + Arco<br/>/ops console · /portal tenant"]
-        BFF["BFF · Go net/http<br/>operators / permissions / audit"]
-        CPG[("console's own PostgreSQL")]
-        WEB --- BFF
-        BFF --- CPG
-    end
+%%{init: {'look': 'classic', 'flowchart': {'curve': 'basis', 'nodeSpacing': 40, 'rankSpacing': 48, 'padding': 16}}}%%
+flowchart LR
+  subgraph CONSOLE["gvos-console · deliberately thin"]
+    direction TB
+    WEB["web · Vue 3 + Arco<br/>/ops console · /portal tenant"]
+    BFF["BFF · Go net/http<br/>operators / permissions / audit"]
+    CPG[("console's own PostgreSQL")]
+    WEB --> BFF --> CPG
+  end
 
+  subgraph DOWN["Downstream authority"]
+    direction TB
     CORE["gvos-core<br/>billing / accounts / risk / CDR"]
     COREPG[("core PostgreSQL<br/>ledger authority")]
-
-    BFF -- "consumes HTTP API only" --> CORE
-    BFF -- "read-only NATS subscribe<br/>SSE live dashboard" --> BUS[("NATS")]
-    BFF -. "no duplicated billing logic" .- CORE
-    BFF -. "never touches core DB ✗" .-x COREPG
-
+    BUS[("NATS")]
     CORE --- COREPG
     CORE --- BUS
+  end
 
-    style WEB fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
-    style BFF fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
-    style CORE fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a
-    style COREPG fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a
+  BFF -->|"HTTP API only"| CORE
+  BFF -->|"read-only NATS · SSE"| BUS
+  BFF -.->|"no duplicated billing"| CORE
+  BFF -.->|"never touches core DB ✗"| COREPG
+
+  style WEB fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+  style BFF fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+  style CPG fill:#f4f7fb,stroke:#7a93b0,color:#1d2c40
+  style CORE fill:#e8f5ec,stroke:#0f6e56,color:#1a3a2a
+  style COREPG fill:#e8f5ec,stroke:#0f6e56,color:#1a3a2a
+  style BUS fill:#f5f0e8,stroke:#b58a4a,color:#3a2f1d
+  style CONSOLE fill:#f7f9f7,stroke:#9db8a6,color:#1a3a2a
+  style DOWN fill:#fafbfa,stroke:#c5d4cb,color:#1a3a2a

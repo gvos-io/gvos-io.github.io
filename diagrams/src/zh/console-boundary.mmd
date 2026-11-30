@@ -1,24 +1,32 @@
-flowchart TB
-    subgraph CONSOLED["gvos-console · 刻意保持薄"]
-        WEB["web · Vue 3 + Arco<br/>/ops 运营台 · /portal 租户台"]
-        BFF["BFF · Go net/http<br/>操作员 / 权限 / 审计"]
-        CPG[("console 自有 PostgreSQL")]
-        WEB --- BFF
-        BFF --- CPG
-    end
+%%{init: {'look': 'classic', 'flowchart': {'curve': 'basis', 'nodeSpacing': 40, 'rankSpacing': 48, 'padding': 16}}}%%
+flowchart LR
+  subgraph CONSOLE["gvos-console · 刻意保持薄"]
+    direction TB
+    WEB["web · Vue 3 + Arco<br/>/ops 运营台 · /portal 租户台"]
+    BFF["BFF · Go net/http<br/>操作员 / 权限 / 审计"]
+    CPG[("console 自有 PostgreSQL")]
+    WEB --> BFF --> CPG
+  end
 
+  subgraph DOWN["下游权威域"]
+    direction TB
     CORE["gvos-core<br/>计费 / 账户 / 风控 / CDR"]
     COREPG[("core PostgreSQL<br/>账务权威")]
-
-    BFF -- "只消费 HTTP API" --> CORE
-    BFF -- "只读订阅 NATS<br/>SSE 实时看板" --> BUS[("NATS")]
-    BFF -. "不复制计费语义" .- CORE
-    BFF -. "不直连 core 数据库 ✗" .-x COREPG
-
+    BUS[("NATS")]
     CORE --- COREPG
     CORE --- BUS
+  end
 
-    style WEB fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
-    style BFF fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
-    style CORE fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a
-    style COREPG fill:#e8f5ec,stroke:#3eaf7c,color:#1a3a2a
+  BFF -->|"只消费 HTTP API"| CORE
+  BFF -->|"只读订阅 · SSE 看板"| BUS
+  BFF -.->|"不复制计费语义"| CORE
+  BFF -.->|"不直连 core 库 ✗"| COREPG
+
+  style WEB fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+  style BFF fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
+  style CPG fill:#f4f7fb,stroke:#7a93b0,color:#1d2c40
+  style CORE fill:#e8f5ec,stroke:#0f6e56,color:#1a3a2a
+  style COREPG fill:#e8f5ec,stroke:#0f6e56,color:#1a3a2a
+  style BUS fill:#f5f0e8,stroke:#b58a4a,color:#3a2f1d
+  style CONSOLE fill:#f7f9f7,stroke:#9db8a6,color:#1a3a2a
+  style DOWN fill:#fafbfa,stroke:#c5d4cb,color:#1a3a2a

@@ -1,0 +1,14 @@
+%%{init: {'look': 'classic'}}%%
+sequenceDiagram
+    actor U as 用户
+    participant W as console-web
+    participant A as console-api
+    participant C as gvos-core
+
+    U->>W: 打开话单 / 下一页
+    W->>A: GET /api/v1/ops/cdrs?cursor=&limit=50
+    A->>A: RBAC ops.cdr.read
+    A->>C: GET /v1/admin/cdrs?cursor=&limit=50
+    C-->>A: items + next_cursor
+    A-->>W: CursorPage
+    W-->>U: 表格；若有 next_cursor 显示「更多」

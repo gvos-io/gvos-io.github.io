@@ -1,0 +1,14 @@
+%%{init: {'look': 'classic'}}%%
+sequenceDiagram
+    participant Web as console-web
+    participant API as console-api
+    participant PG as console-PG
+    participant Redis as Redis
+    participant Core as gvos-core
+    participant NATS as NATS(P2)
+
+    Web->>API: 业务 HTTPS
+    API->>PG: 用户/RBAC/审计/任务
+    API->>Redis: 可选缓存/队列
+    API->>Core: Admin/Tenant/Stats/Recording HTTP
+    Note over API,NATS: P2 仅订阅 gvos.* 做看板<br/>默认不发布计费命令

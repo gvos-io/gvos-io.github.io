@@ -1,0 +1,17 @@
+%%{init: {'look': 'classic'}}%%
+sequenceDiagram
+    actor T as 租户管理员
+    participant W as console-web
+    participant A as console-api
+    participant C as gvos-core
+
+    T->>W: 登录（用户 tenant_id=T1）
+    W->>A: GET /api/v1/portal/me
+    A->>A: JWT.tenant_id 非空；拒绝 /ops/**
+    A->>C: GET /v1/tenant/me + CORE_KEY<br/>（tenant 范围由 core key 或约定保证）
+    C-->>A: 仅 T1 数据
+    A-->>W: me
+
+    T->>W: 篡改请求尝试 /api/v1/ops/accounts
+    W->>A: GET /api/v1/ops/accounts
+    A-->>W: 403 FORBIDDEN

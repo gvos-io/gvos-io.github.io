@@ -1,0 +1,16 @@
+%%{init: {'look': 'classic'}}%%
+sequenceDiagram
+    actor U as 运营员
+    participant W as console-web
+    participant A as console-api
+    participant PG as console PG
+    participant C as gvos-core
+
+    U->>W: 提交开户表单
+    W->>A: POST /api/v1/ops/accounts + JWT
+    A->>A: RBAC ops.accounts.write
+    A->>C: POST /v1/admin/accounts + CORE_KEY
+    C-->>A: 201/200 + account
+    A->>PG: audit account.create
+    A-->>W: 账户 DTO
+    W-->>U: 列表刷新

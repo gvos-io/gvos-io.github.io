@@ -42,6 +42,19 @@ const DIST = {
     join(ROOT, 'docs', 'public', 'images'),
     join(CONSOLE, 'docs', 'images'),
   ],
+  'console-tech-arch': [join(CONSOLE, 'docs', 'images')],
+  'console-seq-login': [join(CONSOLE, 'docs', 'images')],
+  'console-seq-bff-read': [join(CONSOLE, 'docs', 'images')],
+  'console-seq-topup': [join(CONSOLE, 'docs', 'images')],
+  'console-seq-account-create': [join(CONSOLE, 'docs', 'images')],
+  'console-seq-cdr': [join(CONSOLE, 'docs', 'images')],
+  'console-seq-recording': [join(CONSOLE, 'docs', 'images')],
+  'console-seq-ipallow': [join(CONSOLE, 'docs', 'images')],
+  'console-seq-gateway': [join(CONSOLE, 'docs', 'images')],
+  'console-seq-portal': [join(CONSOLE, 'docs', 'images')],
+  'console-seq-export': [join(CONSOLE, 'docs', 'images')],
+  'console-seq-apikey': [join(CONSOLE, 'docs', 'images')],
+  'console-seq-deploy': [join(CONSOLE, 'docs', 'images')],
 }
 
 // 文档站引用规则：zh 页引 <name>.svg，en 页引 <name>-en.svg；

@@ -1,0 +1,23 @@
+%%{init: {'look': 'classic'}}%%
+sequenceDiagram
+    actor U as 运维
+    participant W as console-web
+    participant A as console-api
+    participant PG as console PG
+    participant C as gvos-core
+
+    U->>W: 选择清空白名单
+    W-->>U: Modal 二次确认
+    U->>W: 确认
+    W->>A: POST .../ipallow/rules<br/>body: {rules:[], confirm_empty:true}
+    A->>A: RBAC ops.ipallow.write
+    A->>C: POST /v1/admin/ipallow/rules + confirm_empty
+    alt core 拒绝（缺确认等）
+        C-->>A: 4xx
+        A->>PG: audit success=false
+        A-->>W: 错误码展示
+    else 成功
+        C-->>A: 200
+        A->>PG: audit ipallow.replace
+        A-->>W: 200
+    end

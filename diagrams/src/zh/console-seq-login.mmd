@@ -1,0 +1,21 @@
+%%{init: {'look': 'classic'}}%%
+sequenceDiagram
+    actor U as 操作员
+    participant W as console-web
+    participant A as console-api
+    participant PG as console PostgreSQL
+
+    U->>W: 输入用户名/密码
+    W->>A: POST /api/v1/auth/login
+    A->>PG: 查 console_users + roles + permissions
+    alt 密码错误或 disabled
+        A-->>W: 401 UNAUTHORIZED
+        A->>PG: 写 audit auth.login_failed
+        W-->>U: 错误提示
+    else 成功
+        A->>A: 签发 JWT(claims: sub,roles,perms,tenant_id)
+        A->>PG: 更新 last_login_at + audit auth.login
+        A-->>W: access_token + user
+        W->>W: 存储 token；按 perms 生成菜单
+        W-->>U: 进入 /ops 或 /portal
+    end

@@ -1,0 +1,17 @@
+%%{init: {'look': 'classic'}}%%
+sequenceDiagram
+    actor U as 运维
+    participant W as console-web
+    participant A as console-api
+    participant C as gvos-core
+    participant PG as console PG
+
+    U->>W: 编辑网关集
+    W-->>U: Diff/摘要 + 警告「整组替换」
+    U->>W: 确认提交
+    W->>A: PUT /api/v1/ops/gateways
+    A->>A: RBAC ops.gateways.write
+    A->>C: PUT /v1/admin/gateways
+    C-->>A: 200
+    A->>PG: audit gateway.put
+    A-->>W: 最新列表

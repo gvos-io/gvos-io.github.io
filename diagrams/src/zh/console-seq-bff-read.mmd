@@ -1,0 +1,27 @@
+%%{init: {'look': 'classic'}}%%
+sequenceDiagram
+    actor U as 操作员
+    participant W as console-web
+    participant A as console-api
+    participant R as Redis(可选)
+    participant C as gvos-core
+
+    U->>W: 打开工作台
+    W->>A: GET /api/v1/ops/dashboard/stats<br/>Authorization: Bearer JWT
+    A->>A: 校验 JWT + permission ops.dashboard.read
+    opt Redis 命中
+        A->>R: GET gvos:console:core:stats
+        R-->>A: cached JSON
+        A-->>W: 200 stats
+    end
+    A->>C: GET /v1/stats<br/>Authorization: Bearer CORE_API_KEY
+    alt core 可达
+        C-->>A: 200 stats
+        A->>R: SET stats TTL=10s
+        A-->>W: 200 stats
+        W-->>U: 渲染卡片
+    else core 失败
+        C-->>A: timeout/5xx
+        A-->>W: 503 CORE_UNAVAILABLE
+        W-->>U: 不可用态
+    end

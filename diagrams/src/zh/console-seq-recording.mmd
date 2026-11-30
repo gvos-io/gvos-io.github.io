@@ -1,0 +1,18 @@
+%%{init: {'look': 'classic'}}%%
+sequenceDiagram
+    actor U as 用户
+    participant W as console-web
+    participant A as console-api
+    participant C as gvos-core
+
+    U->>W: 点击播放 call_id
+    W->>A: GET /api/v1/ops/recording/{call_id} + JWT
+    A->>C: GET /v1/recording/{call_id} + CORE_KEY
+    C-->>A: tracks 列表
+    A-->>W: tracks
+    U->>W: 选择 track
+    W->>A: GET /api/v1/ops/recording/{call_id}/{track} + JWT
+    A->>C: GET /v1/recording/.../{track}（流式）
+    C-->>A: audio bytes
+    A-->>W: 代理流（Content-Type 透传）
+    W-->>U: 播放器
