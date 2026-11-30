@@ -57,6 +57,15 @@ function sidebarEn(section: string) {
 const head = [
   ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
   ['meta', { name: 'description', content: 'gvos — 云原生话务运营平台：软交换编排、实时精确计费、NATS 事件总线、内置风控' }],
+  ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
+  ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
+  [
+    'link',
+    {
+      rel: 'stylesheet',
+      href: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap',
+    },
+  ],
 ]
 
 export default defineConfig({
@@ -64,10 +73,20 @@ export default defineConfig({
   title: 'gvos',
   description: '云原生话务运营平台 — 软交换编排 · 实时精确计费 · NATS 事件总线 · 内置风控',
   head,
+  appearance: true,
   ignoreDeadLinks: false,
   markdown: {
     lineNumbers: false,
   },
+  themeConfig: {
+    // Shared shell chrome; locale themeConfig below overrides nav/sidebar copy.
+    logo: false,
+    siteTitle: 'gvos',
+    outline: { level: [2, 3] },
+    externalLinkIcon: true,
+    socialLinks: [{ icon: 'github', link: CORE_REPO }],
+  },
+
   locales: {
     root: {
       label: '简体中文',

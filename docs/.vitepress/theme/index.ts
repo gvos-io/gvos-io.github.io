@@ -1,5 +1,15 @@
-// gvos 文档站轻量主题扩展：默认主题 + 配图卡片样式
+import { h } from 'vue'
+import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
+import ArchLayers from './components/ArchLayers.vue'
 import './style.css'
 
-export default DefaultTheme
+const theme: Theme = {
+  extends: DefaultTheme,
+  Layout: () =>
+    h(DefaultTheme.Layout, null, {
+      'home-hero-image': () => h(ArchLayers),
+    }),
+}
+
+export default theme

@@ -3,56 +3,47 @@ layout: home
 
 hero:
   name: gvos
-  text: 云原生话务运营平台
-  tagline: 软交换编排 · 实时精确计费 · NATS 事件总线 · 内置风控。Go 控制面 + 开源信令/媒体面，一条命令拉起可用的完整栈。
-  image:
-    src: /images/hero-planes.svg
-    alt: gvos 架构四层示意
+  text: 控制面与数据面清晰分离
+  tagline: 基于 NATS 总线的控制面轻量化计费，媒体面高效转发，风险隔离在边缘。Go 控制面 + 开源信令/媒体面，一条命令拉起可用的完整栈。
   actions:
     - theme: brand
       text: 快速开始
       link: /guide/quick-start
     - theme: alt
-      text: 产品体系
-      link: /product/intro
-    - theme: alt
       text: 架构总览
       link: /architecture/overview
-    - theme: alt
-      text: GitHub
-      link: https://github.com/gvos-io/gvos-core
 
 features:
   - icon:
       src: /icons/billing.svg
       alt: 计费引擎
     title: 计费引擎
-    details: 前缀最长匹配 10 万条费率 133ns/次；时段窗口、60+6 / 6+6 / 1+1 步长、首步价/增量价；金额定点化 7 位小数第 8 位进一。
+    details: 前缀最长匹配 10 万条费率 133ns/次；时段窗口、60+6 / 6+6 / 1+1 步长；金额定点化 7 位小数第 8 位进一。
   - icon:
       src: /icons/event-bus.svg
       alt: 事件驱动
     title: 事件驱动
-    details: CDR 落库、审计、强制拆线、Webhook 分发全是 NATS durable 消费者——计费应答永不等待数据库，写失败进重投队列而非丢失。
+    details: CDR、审计、强制拆线、Webhook 全是 NATS durable 消费者——计费应答不等待数据库，写失败进重投队列。
   - icon:
       src: /icons/replication.svg
       alt: 多副本同步
     title: 多副本即时同步
-    details: 费率/黑名单/余额/风控规则变更经总线广播，副本零重启生效；Call-ID 粘性为主路径，Redis callmeta 兜底跨副本结算。
+    details: 费率/黑名单/余额/风控变更经总线广播，副本零重启生效；Call-ID 粘性为主路径，Redis callmeta 兜底。
   - icon:
       src: /icons/risk-control.svg
       alt: 实时风控
     title: 实时风控
-    details: 频次/日成本/地区准入规则，黑白名单前缀索引 220ns/次；余额耗尽触发强制拆线——风控直接下压到信令边缘，零控制面往返。
+    details: 频次/日成本/地区准入，黑白名单前缀索引 220ns/次；余额耗尽强制拆线——规则下压到信令边缘。
   - icon:
       src: /icons/console.svg
       alt: 双控制台
     title: 双控制台
-    details: gvos-console 提供运营台（20+ 运营模块）与租户自助台（严格数据隔离），实时 SSE 看板直连 NATS。
+    details: gvos-console 运营台（20+ 模块）与租户自助台（严格隔离），实时 SSE 看板直连 NATS。
   - icon:
       src: /icons/reconciliation.svg
       alt: 对账优先
     title: 对账优先
-    details: CDR 与账本逐分对账是持续验证的不变量——1 万通级多轮验证零漂移。诚实声明与实测数据全部公开在仓库里。
+    details: CDR 与账本逐分对账是持续验证的不变量——1 万通级多轮验证零漂移，实测数据公开。
 ---
 
 ## 一条命令看到一通真实计费电话

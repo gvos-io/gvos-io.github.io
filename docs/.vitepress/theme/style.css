@@ -1,152 +1,701 @@
-/* gvos 文档站视觉打磨——排版节奏、配图卡片、表格与代码观感 */
+/* gvos Architecture Canvas — site-wide visual system */
 
-/* ---------- 排版基线：更宽松的呼吸感 ---------- */
-.main {
-  --gvos-img-border: rgba(125, 125, 125, 0.22);
-  letter-spacing: 0.01em;
+:root {
+  --gvos-brand: #0f6e56;
+  --gvos-brand-soft: #e6f4ef;
+  --gvos-brand-deep: #0b5744;
+  --gvos-ink: #1c2b24;
+  --gvos-ink-2: #3d4f46;
+  --gvos-muted: #6b7a72;
+  --gvos-line: #d9e2dc;
+  --gvos-canvas: #eef2f0;
+  --gvos-surface: #ffffff;
+  --gvos-radius: 14px;
+  --gvos-radius-sm: 10px;
+  --gvos-shadow: 0 1px 2px rgba(28, 43, 36, 0.04), 0 10px 28px rgba(28, 43, 36, 0.05);
+
+  --vp-font-family-base: 'IBM Plex Sans', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --vp-font-family-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+
+  --vp-c-brand-1: var(--gvos-brand);
+  --vp-c-brand-2: #1a8570;
+  --vp-c-brand-3: var(--gvos-brand-deep);
+  --vp-c-brand-soft: var(--gvos-brand-soft);
+
+  --vp-c-bg: var(--gvos-canvas);
+  --vp-c-bg-alt: #e6ebe8;
+  --vp-c-bg-elv: var(--gvos-surface);
+  --vp-c-bg-soft: #f6f8f7;
+
+  --vp-c-text-1: var(--gvos-ink);
+  --vp-c-text-2: var(--gvos-ink-2);
+  --vp-c-text-3: var(--gvos-muted);
+
+  --vp-c-divider: var(--gvos-line);
+  --vp-c-gutter: var(--gvos-line);
+  --vp-c-border: var(--gvos-line);
+
+  --vp-button-brand-bg: var(--gvos-brand);
+  --vp-button-brand-hover-bg: var(--gvos-brand-deep);
+  --vp-button-brand-active-bg: #094536;
+  --vp-button-brand-text: #fff;
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-active-border: transparent;
+
+  --vp-button-alt-bg: transparent;
+  --vp-button-alt-text: var(--gvos-ink);
+  --vp-button-alt-border: transparent;
+  --vp-button-alt-hover-bg: transparent;
+  --vp-button-alt-hover-text: var(--gvos-brand);
+  --vp-button-alt-hover-border: transparent;
+
+  --vp-home-hero-name-color: var(--gvos-ink);
+  --vp-home-hero-name-background: none;
+  --vp-home-hero-image-background-image: none;
+  --vp-home-hero-image-filter: none;
+
+  --vp-nav-bg-color: rgba(238, 242, 240, 0.86);
+  --vp-sidebar-bg-color: #f4f7f5;
+  --vp-local-nav-bg-color: rgba(238, 242, 240, 0.92);
+
+  --vp-code-bg: #f4f7f5;
+  --vp-code-block-bg: #1c2b24;
+  --vp-code-block-color: #e8eee9;
+
+  --vp-custom-block-tip-border: rgba(15, 110, 86, 0.25);
+  --vp-custom-block-tip-text: var(--gvos-ink);
+  --vp-custom-block-tip-bg: var(--gvos-brand-soft);
+  --vp-custom-block-tip-code-bg: rgba(15, 110, 86, 0.08);
 }
 
-.vp-doc h1 {
-  padding-bottom: 0.4em;
-  border-bottom: 1px solid var(--vp-c-divider);
-  margin-bottom: 1.2em;
+.dark {
+  --gvos-brand: #3d9b7a;
+  --gvos-brand-soft: rgba(61, 155, 122, 0.14);
+  --gvos-brand-deep: #2f7d62;
+  --gvos-ink: #e8eee9;
+  --gvos-ink-2: #c5d0c9;
+  --gvos-muted: #93a39a;
+  --gvos-line: #2c3832;
+  --gvos-canvas: #121816;
+  --gvos-surface: #1a221e;
+  --gvos-shadow: none;
+
+  --vp-c-bg: var(--gvos-canvas);
+  --vp-c-bg-alt: #0e1311;
+  --vp-c-bg-elv: var(--gvos-surface);
+  --vp-c-bg-soft: #1f2924;
+
+  --vp-c-brand-1: var(--gvos-brand);
+  --vp-c-brand-2: #4aaf8b;
+  --vp-c-brand-3: #2f7d62;
+  --vp-c-brand-soft: var(--gvos-brand-soft);
+
+  --vp-nav-bg-color: rgba(18, 24, 22, 0.88);
+  --vp-sidebar-bg-color: #151c19;
+  --vp-local-nav-bg-color: rgba(18, 24, 22, 0.92);
+
+  --vp-code-bg: #1a221e;
+  --vp-code-block-bg: #0e1311;
 }
 
-/* 段落与标题的垂直节奏 */
-.vp-doc h2 {
-  margin-top: 2.2em;
-  padding-top: 0.8em;
-  border-top: 1px solid var(--vp-c-divider);
+/* ---------- Base shell ---------- */
+html,
+body {
+  background: var(--gvos-canvas);
 }
 
-/* ---------- 插图统一为卡片 ---------- */
-.vp-doc div[class*='language-'] + img,
-.vp-doc p > img,
-.vp-doc img {
-  display: block;
-  background: #fff;
-  border: 1px solid var(--gvos-img-border);
-  border-radius: 12px;
-  padding: 18px;
-  margin: 14px auto;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-  max-width: 100%;
+body {
+  font-feature-settings: 'ss01' 1, 'tnum' 1;
+  letter-spacing: 0.005em;
+  -webkit-font-smoothing: antialiased;
 }
 
-.dark .vp-doc img {
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+.Layout {
+  background:
+    radial-gradient(1200px 500px at 85% -10%, rgba(15, 110, 86, 0.06), transparent 60%),
+    radial-gradient(900px 420px at 0% 0%, rgba(120, 150, 170, 0.07), transparent 55%),
+    var(--gvos-canvas);
 }
 
-/* ---------- 首页 hero ---------- */
-.VPHero .image {
-  /* hero 图裁掉 SVG 自带圆角外的空白 */
-  max-width: 620px;
+.dark .Layout {
+  background:
+    radial-gradient(1000px 480px at 90% -10%, rgba(61, 155, 122, 0.08), transparent 55%),
+    var(--gvos-canvas);
 }
-.VPHero .image-bg {
-  display: none;
+
+/* ---------- Nav ---------- */
+.VPNavBar {
+  border-bottom: 1px solid transparent !important;
 }
-.VPHero .name,
+
+.VPNavBar.VPNavBar.has-sidebar,
+.VPNavBar:not(.home) {
+  border-bottom-color: var(--gvos-line) !important;
+}
+
+.VPNavBar .wrapper {
+  backdrop-filter: blur(12px);
+}
+
+.VPNavBarTitle .title {
+  font-family: 'Space Grotesk', var(--vp-font-family-base);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-size: 1.15rem;
+  color: var(--gvos-ink) !important;
+}
+
+.VPNavBarMenuLink,
+.VPNavBarMenuGroup .button {
+  font-size: 0.92rem !important;
+  font-weight: 500 !important;
+  color: var(--gvos-ink-2) !important;
+}
+
+.VPNavBarMenuLink:hover,
+.VPNavBarMenuLink.active,
+.VPNavBarMenuGroup .button:hover {
+  color: var(--gvos-brand) !important;
+}
+
+.VPNavBar .content {
+  border-bottom: none !important;
+}
+
+/* ---------- Home hero: Architecture Canvas ---------- */
+.VPHome {
+  padding-bottom: 48px !important;
+  margin-bottom: 0 !important;
+}
+
+.VPHero {
+  padding: 56px 0 28px !important;
+}
+
+.VPHero .container {
+  align-items: center;
+}
+
+.VPHero .main {
+  max-width: 560px;
+}
+
+.VPHero .name {
+  font-family: 'Space Grotesk', var(--vp-font-family-base);
+  font-size: clamp(3.4rem, 7vw, 5.2rem) !important;
+  font-weight: 700 !important;
+  line-height: 0.95 !important;
+  letter-spacing: -0.05em !important;
+  color: var(--gvos-ink) !important;
+  background: none !important;
+  -webkit-text-fill-color: unset !important;
+  margin-bottom: 0.28em !important;
+}
+
 .VPHero .text {
-  background: none;
-  -webkit-background-clip: initial;
-  background-clip: initial;
+  font-family: 'Space Grotesk', var(--vp-font-family-base);
+  font-size: clamp(1.45rem, 2.6vw, 2rem) !important;
+  font-weight: 650 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--gvos-ink) !important;
+  max-width: 18em;
 }
 
-/* ---------- 特性卡片 ---------- */
+.VPHero .tagline {
+  font-size: 1rem !important;
+  line-height: 1.65 !important;
+  color: var(--gvos-muted) !important;
+  max-width: 30em;
+  margin-top: 14px !important;
+}
+
+.VPHero .actions {
+  margin-top: 26px !important;
+  gap: 10px 18px !important;
+}
+
+.VPHero .action .VPButton {
+  border-radius: 10px !important;
+  padding: 0 22px !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  height: 44px;
+  transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.VPHero .action .VPButton.brand:hover {
+  transform: translateY(-1px);
+}
+
+.VPHero .actions .action .VPButton.alt,
+.VPHero .actions .action .VPButton.medium.alt {
+  border: 0 !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--gvos-ink) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(28, 43, 36, 0.28);
+  padding-left: 6px !important;
+  padding-right: 6px !important;
+  border-radius: 0 !important;
+  height: auto !important;
+  line-height: 1.4 !important;
+}
+
+.VPHero .actions .action .VPButton.alt:hover,
+.VPHero .actions .action .VPButton.medium.alt:hover {
+  background: transparent !important;
+  color: var(--gvos-brand) !important;
+  text-decoration-color: var(--gvos-brand) !important;
+}
+
+.VPHero .image {
+  margin: 0 !important;
+  max-width: 560px !important;
+  order: 1;
+}
+
+.VPHero .image-container {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: none !important;
+}
+
+.VPHero .image-bg {
+  display: none !important;
+}
+
+.VPHero .image-src {
+  display: none !important;
+}
+
+/* ---------- Home features: quiet canvas rows ---------- */
+.VPFeatures {
+  padding: 12px 0 8px !important;
+}
+
+.VPFeatures .container {
+  max-width: 1152px !important;
+}
+
+.VPFeatures .items {
+  gap: 12px !important;
+}
+
+.VPFeatures .item {
+  width: 100% !important;
+}
+
+@media (min-width: 640px) {
+  .VPFeatures .item {
+    width: calc(100% / 2) !important;
+  }
+}
+
+@media (min-width: 960px) {
+  .VPFeatures .item {
+    width: calc(100% / 3) !important;
+  }
+}
+
 .VPFeatures .VPFeature {
-  border-radius: 14px;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  border: 1px solid var(--gvos-line) !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-radius: var(--gvos-radius) !important;
+  box-shadow: none !important;
+  padding: 20px 20px 22px !important;
+  transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
 }
+
+.dark .VPFeatures .VPFeature {
+  background: rgba(26, 34, 30, 0.86) !important;
+}
+
 .VPFeatures .VPFeature:hover {
-  border-color: var(--vp-c-brand-2);
+  border-color: rgba(15, 110, 86, 0.35) !important;
   transform: translateY(-2px);
+  background: var(--gvos-surface) !important;
 }
+
 .VPFeatures .VPFeature .icon {
-  background: var(--vp-c-bg);
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
-  width: 52px;
-  height: 52px;
+  background: var(--gvos-brand-soft) !important;
+  border: none !important;
+  border-radius: 10px !important;
+  width: 44px !important;
+  height: 44px !important;
+  margin-bottom: 14px !important;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
 }
+
 .VPFeatures .VPFeature .icon img {
-  background: none;
-  border: none;
-  box-shadow: none;
-  margin: 0;
-  padding: 0;
-  border-radius: 0;
-  max-width: 44px;
-  max-height: 44px;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  max-width: 28px;
+  max-height: 28px;
 }
 
-/* ---------- 表格 ---------- */
+.VPFeatures .VPFeature .title {
+  font-family: 'Space Grotesk', var(--vp-font-family-base);
+  font-size: 1.05rem !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.01em;
+  color: var(--gvos-ink) !important;
+}
+
+.VPFeatures .VPFeature .details {
+  font-size: 0.9rem !important;
+  line-height: 1.6 !important;
+  color: var(--gvos-muted) !important;
+  padding-top: 8px !important;
+}
+
+/* ---------- Home markdown body (demo section) ---------- */
+.VPHome .vp-doc {
+  max-width: 920px;
+  margin: 28px auto 0;
+  padding: 28px 24px 8px;
+  border-top: 1px solid var(--gvos-line);
+}
+
+.VPHome .vp-doc h2 {
+  font-family: 'Space Grotesk', var(--vp-font-family-base);
+  border-top: none;
+  margin-top: 0.4em;
+  padding-top: 0;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Sidebar ---------- */
+.VPSidebar {
+  border-right: 1px solid var(--gvos-line) !important;
+  padding-top: 12px !important;
+}
+
+.VPSidebar .group {
+  border-top: none !important;
+}
+
+.VPSidebarItem.level-0 > .item .link > .text,
+.VPSidebarItem.level-1 > .item .text {
+  font-weight: 500;
+}
+
+.VPSidebarItem.is-active > .item .link > .text {
+  color: var(--gvos-brand) !important;
+  font-weight: 650 !important;
+}
+
+.VPSidebarItem .item:hover .text {
+  color: var(--gvos-brand) !important;
+}
+
+.VPSidebarItem .indicator {
+  background-color: var(--gvos-brand) !important;
+  width: 2px !important;
+  border-radius: 1px;
+}
+
+/* ---------- Doc content ---------- */
+.VPDoc {
+  padding-top: 28px !important;
+}
+
+.VPDoc:not(.has-sidebar) .container {
+  max-width: 1100px;
+}
+
+.VPDoc .content-container {
+  max-width: 780px !important;
+}
+
+@media (min-width: 960px) {
+  .VPDoc.has-sidebar .content .content-container {
+    padding: 8px 8px 32px;
+  }
+
+  .VPDoc.has-aside .content-container,
+  .VPDoc .content-container {
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(28, 43, 36, 0.06);
+    border-radius: 18px;
+    padding: 28px 36px 40px !important;
+    box-shadow: var(--gvos-shadow);
+  }
+
+  .dark .VPDoc.has-aside .content-container,
+  .dark .VPDoc .content-container {
+    background: rgba(26, 34, 30, 0.72);
+    border-color: rgba(255, 255, 255, 0.06);
+    box-shadow: none;
+  }
+}
+
+.vp-doc {
+  color: var(--gvos-ink-2);
+}
+
+.vp-doc h1 {
+  font-family: 'Space Grotesk', var(--vp-font-family-base);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--gvos-ink);
+  border-bottom: 1px solid var(--gvos-line);
+  padding-bottom: 0.45em;
+  margin-bottom: 1.1em;
+}
+
+.vp-doc h2 {
+  font-family: 'Space Grotesk', var(--vp-font-family-base);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--gvos-ink);
+  margin-top: 2.2em;
+  padding-top: 0.85em;
+  border-top: 1px solid var(--gvos-line);
+}
+
+.vp-doc h3 {
+  font-family: 'Space Grotesk', var(--vp-font-family-base);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--gvos-ink);
+}
+
+.vp-doc p,
+.vp-doc li {
+  line-height: 1.75;
+}
+
+.vp-doc a {
+  color: var(--gvos-brand);
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
+.vp-doc a:hover {
+  color: var(--gvos-brand-deep);
+}
+
+/* images as soft canvas plates */
+.vp-doc img {
+  display: block;
+  background: var(--gvos-surface);
+  border: 1px solid var(--gvos-line);
+  border-radius: var(--gvos-radius);
+  padding: 16px;
+  margin: 16px auto;
+  box-shadow: var(--gvos-shadow);
+  max-width: 100%;
+}
+
+.dark .vp-doc img {
+  background: var(--gvos-surface);
+  box-shadow: none;
+}
+
+/* tables — blueprint grid */
 .vp-doc table {
   display: table;
   width: 100%;
   overflow: visible;
   font-size: 0.92em;
   border-collapse: collapse;
+  border: 1px solid var(--gvos-line);
+  border-radius: var(--gvos-radius-sm);
+  overflow: hidden;
 }
+
 .vp-doc table th {
-  background-color: rgba(125, 125, 125, 0.09);
+  background: rgba(15, 110, 86, 0.06);
   font-weight: 600;
+  color: var(--gvos-ink);
   white-space: nowrap;
 }
+
+.dark .vp-doc table th {
+  background: rgba(61, 155, 122, 0.1);
+}
+
 .vp-doc table tr {
-  border-top: 1px solid var(--vp-c-divider);
+  border-top: 1px solid var(--gvos-line);
   transition: background-color 0.15s ease;
 }
+
 .vp-doc table tr:nth-child(2n) {
-  background-color: rgba(125, 125, 125, 0.045);
+  background-color: rgba(28, 43, 36, 0.025);
 }
+
 .vp-doc table tr:hover {
-  background-color: rgba(62, 175, 124, 0.08);
+  background-color: rgba(15, 110, 86, 0.06);
 }
+
 .vp-doc table td,
 .vp-doc table th {
-  padding: 0.55em 0.9em;
+  padding: 0.6em 0.95em;
 }
 
-/* ---------- 代码块 ---------- */
+/* code */
 .vp-doc div[class*='language-'] {
-  border-radius: 12px;
-  margin: 14px 0;
+  border-radius: var(--gvos-radius) !important;
+  margin: 16px 0 !important;
+  border: 1px solid rgba(28, 43, 36, 0.12);
 }
 
-/* ---------- 提示容器（::: tip 等） ---------- */
+.dark .vp-doc div[class*='language-'] {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+.vp-doc :not(pre) > code {
+  border-radius: 6px;
+  padding: 0.15em 0.4em;
+  background: var(--gvos-brand-soft);
+  color: var(--gvos-brand-deep);
+  font-weight: 500;
+}
+
+.dark .vp-doc :not(pre) > code {
+  color: var(--gvos-brand);
+}
+
 .vp-doc .custom-block {
-  border-radius: 10px;
+  border-radius: var(--gvos-radius-sm);
+  border-width: 1px;
 }
 
-/* ---------- 步进列表（首页引导用） ---------- */
+/* steps on home / guides */
 .gvos-steps {
   counter-reset: step;
   list-style: none;
   padding-left: 0;
   margin: 1.4em 0;
 }
+
 .gvos-steps li {
   counter-increment: step;
   position: relative;
-  padding: 0.5em 0 0.5em 2.6em;
+  padding: 0.55em 0 0.55em 2.7em;
+  border-bottom: 1px dashed var(--gvos-line);
 }
+
+.gvos-steps li:last-child {
+  border-bottom: none;
+}
+
 .gvos-steps li::before {
   content: counter(step);
   position: absolute;
   left: 0;
-  top: 0.45em;
-  width: 1.8em;
-  height: 1.8em;
-  border-radius: 50%;
-  background: var(--vp-c-brand-soft);
-  color: var(--vp-c-brand-1);
-  font-weight: 600;
-  font-size: 0.85em;
+  top: 0.5em;
+  width: 1.85em;
+  height: 1.85em;
+  border-radius: 8px;
+  background: var(--gvos-brand-soft);
+  color: var(--gvos-brand);
+  font-weight: 650;
+  font-size: 0.82em;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: 'Space Grotesk', var(--vp-font-family-base);
+}
+
+/* details / summary */
+.vp-doc details {
+  border: 1px solid var(--gvos-line);
+  border-radius: var(--gvos-radius-sm);
+  padding: 0.6em 1em;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.dark .vp-doc details {
+  background: rgba(26, 34, 30, 0.7);
+}
+
+.vp-doc details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--gvos-ink);
+}
+
+/* ---------- Aside outline ---------- */
+.VPDocAside .outline-title {
+  font-family: 'Space Grotesk', var(--vp-font-family-base);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--gvos-ink);
+}
+
+.VPDocAside .outline-link {
+  color: var(--gvos-muted) !important;
+  font-size: 0.86rem;
+}
+
+.VPDocAside .outline-link.active,
+.VPDocAside .outline-link:hover {
+  color: var(--gvos-brand) !important;
+}
+
+.VPDocAside .outline-marker {
+  background-color: var(--gvos-brand) !important;
+}
+
+/* ---------- Footer ---------- */
+.VPFooter {
+  border-top: 1px solid var(--gvos-line) !important;
+  background: transparent !important;
+}
+
+.VPFooter .message,
+.VPFooter .copyright {
+  color: var(--gvos-muted) !important;
+  font-size: 0.85rem !important;
+}
+
+/* ---------- Doc footer nav ---------- */
+.VPDocFooter .pager-link {
+  border: 1px solid var(--gvos-line) !important;
+  border-radius: var(--gvos-radius-sm) !important;
+  background: rgba(255, 255, 255, 0.65) !important;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.dark .VPDocFooter .pager-link {
+  background: rgba(26, 34, 30, 0.8) !important;
+}
+
+.VPDocFooter .pager-link:hover {
+  border-color: rgba(15, 110, 86, 0.4) !important;
+  transform: translateY(-1px);
+}
+
+.VPDocFooter .pager-link .title {
+  font-family: 'Space Grotesk', var(--vp-font-family-base);
+  color: var(--gvos-ink) !important;
+}
+
+/* ---------- Local search ---------- */
+.VPLocalSearchBox .result {
+  border-radius: 10px;
+}
+
+/* ---------- Carbon / carbon-like ad slot none ---------- */
+.VPDoc .carbon-ads {
+  display: none;
 }
