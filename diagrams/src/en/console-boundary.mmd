@@ -12,8 +12,10 @@ flowchart LR
     direction TB
     CORE["gvos-core<br/>billing / accounts / risk / CDR"]
     COREPG[("core PostgreSQL<br/>ledger authority")]
+    REDIS[("Redis<br/>runtime authority")]
     BUS[("NATS")]
     CORE --- COREPG
+    CORE --- REDIS
     CORE --- BUS
   end
 
@@ -21,12 +23,14 @@ flowchart LR
   BFF -->|"read-only NATS · SSE"| BUS
   BFF -.->|"no duplicated billing"| CORE
   BFF -.->|"never touches core DB ✗"| COREPG
+  BFF -.->|"never touches Redis ✗"| REDIS
 
   style WEB fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
   style BFF fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
   style CPG fill:#f4f7fb,stroke:#7a93b0,color:#1d2c40
   style CORE fill:#e8f5ec,stroke:#0f6e56,color:#1a3a2a
   style COREPG fill:#e8f5ec,stroke:#0f6e56,color:#1a3a2a
+  style REDIS fill:#e8f5ec,stroke:#0f6e56,color:#1a3a2a
   style BUS fill:#f5f0e8,stroke:#b58a4a,color:#3a2f1d
   style CONSOLE fill:#f7f9f7,stroke:#9db8a6,color:#1a3a2a
   style DOWN fill:#fafbfa,stroke:#c5d4cb,color:#1a3a2a

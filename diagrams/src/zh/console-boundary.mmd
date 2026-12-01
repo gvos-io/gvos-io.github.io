@@ -12,8 +12,10 @@ flowchart LR
     direction TB
     CORE["gvos-core<br/>计费 / 账户 / 风控 / CDR"]
     COREPG[("core PostgreSQL<br/>账务权威")]
+    REDIS[("Redis<br/>运行时权威")]
     BUS[("NATS")]
     CORE --- COREPG
+    CORE --- REDIS
     CORE --- BUS
   end
 
@@ -21,12 +23,14 @@ flowchart LR
   BFF -->|"只读订阅 · SSE 看板"| BUS
   BFF -.->|"不复制计费语义"| CORE
   BFF -.->|"不直连 core 库 ✗"| COREPG
+  BFF -.->|"不直连 Redis ✗"| REDIS
 
   style WEB fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
   style BFF fill:#eef2f8,stroke:#4a7bb5,color:#1d2c40
   style CPG fill:#f4f7fb,stroke:#7a93b0,color:#1d2c40
   style CORE fill:#e8f5ec,stroke:#0f6e56,color:#1a3a2a
   style COREPG fill:#e8f5ec,stroke:#0f6e56,color:#1a3a2a
+  style REDIS fill:#e8f5ec,stroke:#0f6e56,color:#1a3a2a
   style BUS fill:#f5f0e8,stroke:#b58a4a,color:#3a2f1d
   style CONSOLE fill:#f7f9f7,stroke:#9db8a6,color:#1a3a2a
   style DOWN fill:#fafbfa,stroke:#c5d4cb,color:#1a3a2a
