@@ -25,7 +25,7 @@ Open-source signaling/media components (Kamailio 6.0 + RTPengine) are orchestrat
 | **Account system** | Tenant → multi-level agent → account tree; **Mode A leaf charging** (only the calling leaf is reserved/settled; parents get concurrency/CPS caps only); postpaid accounts |
 | **Real-time risk control** | Frequency / daily-cost / region-admission rules (block/alert), block/allow lists (prefix index 220ns/lookup), balance-exhaustion forced teardown |
 | **Signaling edge** | Kamailio 6.0 + nats module: auth htable cache, IP admission, async bill-lock RPC, retransmission absorption, gateway-threshold failover |
-| **Media plane** | RTPengine userspace forwarding (30k port pool), recording pipeline (pcap→MP3→OSS), 200k-registration tested |
+| **Media plane** | RTPengine userspace forwarding (30k port pool), recording pipeline (pcap→MP3→OSS); published large-scale concurrency figures are mostly **no-real-media / no-recording-load** — see [Benchmarks](/en/product/benchmarks) |
 | **Event bus** | NATS JetStream 3-node R3: CDR stream, audit stream, teardown queue, webhook dispatch, multi-replica config broadcast |
 | **Tenant self-service** | `/v1/tenant/*`: me / accounts / cdrs / stats / packages / webhooks — API keys hard-filtered by tenant_id (escape tests covered) |
 | **Webhook contract** | v1 versioned envelope, Stripe-style HMAC signature, at-least-once + idempotency key, SSRF gate (https + public-internet enforced) |

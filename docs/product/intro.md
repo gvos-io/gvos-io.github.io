@@ -25,7 +25,7 @@ gvos 是一组围绕同一套话务运营内核构建的产品家族：**gvos-co
 | **账户体系** | 租户→多级代理→账户树；**Mode A 叶子扣款**（只预锁/结算主叫叶子，上级仅并发/CPS）；后付账户 |
 | **实时风控** | 频次/日成本/地区准入规则（block/alert）、黑白名单（前缀索引 220ns/次）、余额耗尽强制拆线 |
 | **信令边缘** | Kamailio 6.0 + nats 模块：鉴权 htable 缓存、IP 准入、异步 bill-lock RPC、重传吸收、网关门限故障切换 |
-| **媒体面** | RTPengine 用户态转发（端口池 30k）、录音管道（pcap→MP3→OSS）、20 万注册实测承载 |
+| **媒体面** | RTPengine 用户态转发（端口池 30k）、录音管道（pcap→MP3→OSS）；公开大规模并发数字多为**无真实媒体/无录音负载**口径，见 [实测基准](/product/benchmarks) |
 | **事件总线** | NATS JetStream 3 节点 R3：CDR 流、审计流、拆线指令队列、Webhook 分发、多副本配置广播 |
 | **租户自助面** | `/v1/tenant/*`：me / accounts / cdrs / stats / packages / webhooks——API key 按 tenant_id 强制过滤（逃逸测试覆盖） |
 | **Webhook 契约** | v1 版本化信封、Stripe 风格 HMAC 签名、at-least-once + 幂等键、SSRF 门（https + 公网强制） |

@@ -95,6 +95,7 @@ Ownership uses metadata / SDP legs (A-leg ≈ platform side, B-leg ≈ peer), ma
 - spool and output **must be different directories**; spool FS needs inotify
 - Distro rtpengine-recording **without S3 direct upload** ⇒ Go uploader is the only OSS path
 - Capacity ballpark: ~0.5MB/min mono MP3 × concurrency × retention
+- **Do not treat no-media / recording-off bench concurrency as recording-on capacity**: signaling-tier numbers (e.g. 4-core 2000, ~20k lines on a laptop) exclude fork/transcode/spool load; retest with full media + recording pipeline (see [Benchmarks](/en/product/benchmarks))
 - Demo stacks must not expose Grafana/playback ports publicly — see [firewall ports](/en/guide/firewall-ports)
 
 ## Further Reading

@@ -98,7 +98,7 @@ Helm 边界（`deploy/helm/gvos`）已按此设计：`database.dsn` / `nats.url`
 2. **RTPengine Deployment + 仅 ClusterIP:2223** —— 只适合无媒体压测；真实 RTP 会因端口段与地址通告失败。
 3. **对媒体副本做自动缩容** —— 会直接切断在途通话。
 4. **云 LB / Service 改写 SIP 或 RTP 端口** —— SDP/Contact 与真实到达端口不一致 → 单通或无声。
-5. **用信令 CPS / 无媒体并发数字承诺满媒体容量** —— 单池约 `30000–60000` ≈ **7,500 通** 满媒体硬顶量级（系数与监控见容量文档）。
+5. **用信令 CPS / 无媒体并发数字承诺满媒体或开录音容量** —— 单池约 `30000–60000` ≈ **7,500 通** 满媒体硬顶量级；开录音另加转码与磁盘/OSS，系数与监控见容量文档与 [实测基准](/product/benchmarks)。
 6. **扁平单网络跑 DMZ + 账本** —— 与 [网络规划](/guide/network-planning) 四区模型冲突；K8s 至少用 edge 节点池 / NetworkPolicy，或媒体/SBC 不进业务集群。
 
 ## SLA 拆分（交付话术）

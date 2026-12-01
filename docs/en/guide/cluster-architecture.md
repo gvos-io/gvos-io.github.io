@@ -98,7 +98,7 @@ This is a traditional network element scheduled by Kubernetes—not a stateless 
 2. **RTPengine Deployment exposing only ClusterIP:2223** — fine for signaling benches; real RTP fails on port ranges and SDP honesty.
 3. **Autoscaling media replicas down** — drops in-flight calls.
 4. **LB/Service port rewriting for SIP or RTP** — Contact/SDP disagree with arrival ports → one-way audio.
-5. **Selling signaling CPS / no-media concurrency as full-media capacity** — default pool `30000–60000` ≈ **~7,500** full-media calls per instance (see capacity guide).
+5. **Selling signaling CPS / no-media concurrency as full-media or recording-on capacity** — default pool `30000–60000` ≈ **~7,500** full-media calls per instance; recording adds transcode + disk/OSS (see capacity guide and [Benchmarks](/en/product/benchmarks)).
 6. **Flat network for DMZ + ledger** — breaks the [four-zone model](/en/guide/network-planning); use an edge node pool / NetworkPolicy, or keep SBC/media out of the business cluster.
 
 ## Split SLAs (delivery language)

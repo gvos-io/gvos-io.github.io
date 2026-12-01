@@ -95,6 +95,7 @@ GET /v1/recording/{call_id} ──► 本地流或 S3 presigned URL
 - spool 与 output **必须不同目录**，且 spool 文件系统支持 inotify
 - 发行版 rtpengine-recording **无 S3 直传**时，Go uploader 是唯一 OSS 出口
 - 容量：MP3 约 0.5MB/分钟·单声道量级，按并发×保留期估桶与磁盘
+- **勿把「无媒体 / 未开录音」压测并发直接当开录音容量**：信令档（如 4 核 2000、开发机 2 万线）不含 fork/转码/落盘负载；开录音须按满媒体 + 录音管道单独压测（见 [实测基准](/product/benchmarks)）
 - 演示栈勿把 Grafana/调听端口对公网裸奔——见 [开墙端口清单](/guide/firewall-ports)
 
 ## 深入阅读

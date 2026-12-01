@@ -70,11 +70,15 @@ The admin API has built-in rate limiting (`GVOS_RATE_BURST` / `GVOS_RATE_RPS`, 0
 
 ## Capacity Reference
 
-| Target | Suggested form |
-|---|---|
-| ≤ 100CPS / 2,000 concurrent | single-host compose (measured to spec) |
-| 6,000-concurrent cluster target | multi-replica + Redis + Call-ID-sticky LB |
-| 200k registrations | regtable built for it (ECS measured 99.78%) |
+“Measured” below means **signaling + billing, no real RTP, no recording I/O** unless stated otherwise (see [Benchmarks](/en/product/benchmarks)). Full-media and recording-on need separate acceptance — do not reuse the same numbers.
+
+| Target | Suggested form | Gauge |
+|---|---|---|
+| ≤ 100CPS / 2,000 concurrent | single-host compose (cloud 4-core, same-host loadgen) | signaling+billing · no media · no recording load |
+| Higher signaling concurrency / cluster | multi-replica + Redis + Call-ID-sticky LB | same; dev ladder reached ~20k signaling lines |
+| Full-media concurrency | dedicated RTPengine + port pool per [capacity guide](/en/guide/capacity-media-ports) | **retest**; ~7,500 calls / default single pool |
+| Recording-on concurrency | compose `profile: recording` or prod pipeline + disk/OSS budget | **retest**; do not extrapolate 2000 / 20k lines |
+| 200k registrations | regtable built for it (ECS measured 99.78%) | registration plane (not call media) |
 
 ## Further Reading
 

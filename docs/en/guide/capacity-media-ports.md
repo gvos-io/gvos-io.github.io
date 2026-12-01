@@ -1,15 +1,16 @@
 # Capacity & Media Port-Pool Sizing
 
-Separate two capacity stories: **signaling + billing** (CPS / admission concurrency) vs **real media** (RTPengine port pool). Mixing them turns “20k signaling lines OK” into a false “20k full-media paths”.
+Separate **three** capacity gauges: **signaling + billing**, **full media**, and **recording on**. Mixing them turns “20k signaling lines OK” into a false “20k full-media paths with recording.”
 
-## Two Gauges
+## Three gauges (do not mix)
 
-| Gauge | Meaning | Reference |
-|---|---|---|
-| **Signaling + billing** | INVITE through edge, BILL_LOCK, CDR; SIPp may not receive media | Ladder tests to ~20k concurrent signaling; control plane measured 100 CPS steady / kilohertz-class bursts |
-| **Full media** | Real bidirectional RTP occupies ports | Default pool `30000–60000` (~**30k ports**) ÷ **~4 ports/call** ≈ **7,500** theoretical ceiling |
+| Gauge | Meaning | Bench conditions | Reference |
+|---|---|---|---|
+| **Signaling + billing** | INVITE through edge, BILL_LOCK, CDR; **media optional** | hold60 / ladder; **no real RTP, no recording I/O** | Cloud 4-core promisable ~**100 CPS / 2000 concurrent**; dev ladder ~**20k signaling lines**; control-plane 100 CPS steady, etc. |
+| **Full media** | Real bidirectional RTP occupies ports + forward CPU | Real media clients/gateways; **numbers not interchangeable** with the row above | Default pool `30000–60000` ÷ **~4 ports/call** ≈ **7,500** theoretical ceiling (single pool) |
+| **Recording on** | Full media plus fork / transcode / spool or OSS | `recordEnabled` + recording pipeline under load; disk/object store become bottlenecks | Feature path verified; **no public capacity commitment at signaling-tier scale** |
 
-Production acceptance must state which gauge. See `media-production-readiness.md` in gvos-core.
+Acceptance must state host (SKU / same-host vs split loadgen), real media yes/no, recording on/off. See `media-production-readiness.md` in gvos-core and [Benchmarks](/en/product/benchmarks).
 
 ## Port-Pool Math
 
