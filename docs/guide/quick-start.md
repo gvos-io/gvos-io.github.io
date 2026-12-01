@@ -39,7 +39,8 @@ curl -s -H "Authorization: Bearer dev-admin-token" \
 
 - 想看完整管理界面 → 拉起 [gvos-console](https://github.com/gvos-io/gvos-console)（BFF + 前端各一条命令）
 - 想接 API → [API 体系](/guide/api.md)；想用 SDK → [SDK 与 Webhook](/guide/sdk.md)
-- 想上生产 → [部署形态](/guide/deployment.md)（单机 / 双机 HA / K8s 选型）
+- 想上生产 → [部署形态](/guide/deployment.md)（单机 / 双机 HA / K8s 选型）· [生产环境网络规划](/guide/network-planning.md)
+- 想接 AI / 房间 / IVR → [Voice Agent 选型](/guide/voice-agents.md)
 
 ## 纯内存模式（无 Docker）
 
@@ -69,3 +70,4 @@ PG / NATS 集成测试按环境变量门控（见 `internal/store/pg_test.go` �
 
 - [gvos-core README](https://github.com/gvos-io/gvos-core) —— CI 徽章与完整快速开始
 - [部署形态](/guide/deployment.md) —— 从单机演示到生产 HA
+- [生产环境网络规划](/guide/network-planning.md) · [Pipecat](/guide/pipecat.md) · [LiveKit](/guide/livekit.md) · [FreeSWITCH](/guide/freeswitch.md)

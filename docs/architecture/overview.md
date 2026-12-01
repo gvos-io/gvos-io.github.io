@@ -34,3 +34,4 @@ Go 1.21+，vendor 依赖自包含；三形态部署：docker-compose（单机）
 
 - [架构设计全文](https://github.com/gvos-io/gvos-core/blob/main/docs/02-architecture.md) —— 含状态权威矩阵与数据流细节
 - [状态权威与多副本](/architecture/state.md)
+- [生产环境网络规划](/guide/network-planning.md) · [Voice Agent 选型](/guide/voice-agents.md)

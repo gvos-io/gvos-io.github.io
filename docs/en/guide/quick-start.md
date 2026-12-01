@@ -39,7 +39,8 @@ curl -s -H "Authorization: Bearer dev-admin-token" \
 
 - Want the full admin interface → bring up [gvos-console](https://github.com/gvos-io/gvos-console) (BFF + frontend, one command each)
 - Want the API → [API](/en/guide/api.md); want SDKs → [SDK & Webhooks](/en/guide/sdk.md)
-- Going to production → [Deployment](/en/guide/deployment.md) (single host / two-host HA / K8s)
+- Going to production → [Deployment](/en/guide/deployment.md) (single host / two-host HA / K8s) · [Network planning](/en/guide/network-planning.md)
+- AI / rooms / IVR → [Voice agent options](/en/guide/voice-agents.md)
 
 ## In-Memory Mode (No Docker)
 
@@ -69,3 +70,4 @@ PG / NATS integration tests are environment-gated (see the header comment in `in
 
 - [gvos-core README](https://github.com/gvos-io/gvos-core) — CI badges and the full quick start
 - [Deployment](/en/guide/deployment.md) — from single-host demo to production HA
+- [Network planning](/en/guide/network-planning.md) · [Pipecat](/en/guide/pipecat.md) · [LiveKit](/en/guide/livekit.md) · [FreeSWITCH](/en/guide/freeswitch.md)

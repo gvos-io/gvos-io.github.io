@@ -47,3 +47,6 @@ Issue / PR 均欢迎——计费语义变更请先写失败测试（见 [CONTRIB
 
 - [运维手册全文](https://github.com/gvos-io/gvos-core/blob/main/docs/operations-manual.md)
 - [部署形态](/guide/deployment.md) —— 生产加固清单
+- [生产环境网络规划](/guide/network-planning.md) —— 分区与开墙原则
+- [多 Trunk 与 ipallow](/guide/ipallow-multi-trunk.md) · [Teardown 强拆演练](/guide/teardown-drill.md)
+- [容量与媒体端口池](/guide/capacity-media-ports.md)

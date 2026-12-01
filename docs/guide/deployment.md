@@ -64,5 +64,8 @@ admin API 自带限流（`GVOS_RATE_BURST` / `GVOS_RATE_RPS`，0=关）；进一
 
 ## 深入阅读
 
+- [生产环境网络规划](/guide/network-planning) —— 内外网分区、坐席/Pipecat 落位与开墙原则
+- [容量与媒体端口池](/guide/capacity-media-ports) —— 信令口径 vs 满媒体 7,500 通估算
+- [Voice Agent 选型](/guide/voice-agents) —— Pipecat / LiveKit / FreeSWITCH
 - [部署规划](https://github.com/gvos-io/gvos-core/blob/main/docs/deployment-plan.md) · [运维手册](https://github.com/gvos-io/gvos-core/blob/main/docs/operations-manual.md)
 - [实测基准](/product/benchmarks.md) —— 各形态对应的实测数据

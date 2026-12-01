@@ -64,5 +64,8 @@ The admin API has built-in rate limiting (`GVOS_RATE_BURST` / `GVOS_RATE_RPS`, 0
 
 ## Further Reading
 
+- [Production network planning](/en/guide/network-planning) — zoning, agent/Pipecat placement, firewall principles
+- [Capacity & media ports](/en/guide/capacity-media-ports) — signaling vs ~7,500 full-media ceiling
+- [Voice agent options](/en/guide/voice-agents) — Pipecat / LiveKit / FreeSWITCH
 - [Deployment plan](https://github.com/gvos-io/gvos-core/blob/main/docs/deployment-plan.md) · [Operations manual](https://github.com/gvos-io/gvos-core/blob/main/docs/operations-manual.md)
 - [Benchmarks](/en/product/benchmarks.md) — measured data per form

@@ -47,3 +47,6 @@ Issues and PRs are both welcome — billing-semantics changes should start with 
 
 - [Operations manual (full text)](https://github.com/gvos-io/gvos-core/blob/main/docs/operations-manual.md)
 - [Deployment](/en/guide/deployment.md) — the production hardening checklist
+- [Network planning](/en/guide/network-planning.md) — zoning and firewall principles
+- [Multi-trunk & ipallow](/en/guide/ipallow-multi-trunk.md) · [Teardown drills](/en/guide/teardown-drill.md)
+- [Capacity & media ports](/en/guide/capacity-media-ports.md)

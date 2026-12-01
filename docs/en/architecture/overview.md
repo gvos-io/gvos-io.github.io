@@ -34,3 +34,4 @@ Go 1.21+, vendored dependencies; three deployment forms: docker-compose (single 
 
 - [Full architecture design](https://github.com/gvos-io/gvos-core/blob/main/docs/02-architecture.md) — state authority matrix and data-flow detail
 - [State Authority & Multi-Replica](/en/architecture/state.md)
+- [Network planning](/en/guide/network-planning.md) · [Voice agent options](/en/guide/voice-agents.md)

@@ -85,3 +85,6 @@ Next:
 - [Product Family](/en/product/intro.md) — gvos-core / gvos-console / SDK
 - [Core Architecture](/en/architecture/overview.md) — control/data plane split, state authority matrix, event bus
 - [Usage Guide](/en/guide/quick-start.md) — from the one-command demo to production deployment
+- [Network planning](/en/guide/network-planning.md) · [Voice agent options](/en/guide/voice-agents.md) — zoning and Pipecat / LiveKit / FreeSWITCH
+- [Firewall ports](/en/guide/firewall-ports.md) · [Multi-trunk / ipallow](/en/guide/ipallow-multi-trunk.md) · [DID inbound](/en/guide/did-inbound.md)
+- [Capacity & media ports](/en/guide/capacity-media-ports.md) · [Transfer](/en/guide/transfer-human.md) · [Recording](/en/guide/recording-compliance.md) · [Teardown drills](/en/guide/teardown-drill.md)

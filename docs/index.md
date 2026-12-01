@@ -85,3 +85,6 @@ bash scripts/demo-up.sh        # 拉起 12 服务完整栈 + 打一通计费电�
 - [产品体系](/product/intro.md) —— gvos-core / gvos-console / SDK 组成的产品家族
 - [核心架构](/architecture/overview.md) —— 控制面/数据面分离、状态权威矩阵、事件总线
 - [使用指南](/guide/quick-start.md) —— 从一键演示到生产部署形态选型
+- [生产环境网络规划](/guide/network-planning.md) · [Voice Agent 选型](/guide/voice-agents.md) —— 内外网分区与 Pipecat / LiveKit / FreeSWITCH
+- [开墙端口清单](/guide/firewall-ports.md) · [多 Trunk / ipallow](/guide/ipallow-multi-trunk.md) · [DID 呼入口径](/guide/did-inbound.md)
+- [容量与媒体端口池](/guide/capacity-media-ports.md) · [转人工](/guide/transfer-human.md) · [录音合规](/guide/recording-compliance.md) · [Teardown 演练](/guide/teardown-drill.md)
