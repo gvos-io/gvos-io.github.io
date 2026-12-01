@@ -115,8 +115,17 @@
 | 录音落位与调听 | [录音与合规分区](/guide/recording-compliance) |
 | 三者怎么选 | [Voice Agent 与应用层选型](/guide/voice-agents) |
 
+## 与集群拓扑的对齐
+
+四区模型在 **compose-ha** 上通常落成「DMZ 主机 + Trust 主机」；在 **K8s** 上不要用单一扁平 CNI 同时承载运营商媒体与账本。推荐：
+
+- 边缘 Kamailio / RTPengine：DMZ 主机池，或 edge 节点池 + `hostNetwork`（媒体）
+- gv-core / PG / Redis / NATS：Trust 集群或外置托管
+- 细节、粘性策略与反模式：[生产集群架构建议](/guide/cluster-architecture)
+
 ## 深入阅读
 
 - [部署形态](/guide/deployment) —— compose / HA / Helm 选型与生产加固
+- [生产集群架构建议](/guide/cluster-architecture) —— 混合 K8s、媒体外置、上线清单
 - [运维手册](https://github.com/gvos-io/gvos-core/blob/main/docs/operations-manual.md) —— IP 白名单与安全加固
 - [架构总览](/architecture/overview) —— 控制面与数据面边界

@@ -30,8 +30,10 @@ gvos 的第一设计决定是**控制平面与数据平面分离**：信令/媒�
 
 Go 1.21+，vendor 依赖自包含；三形态部署：docker-compose（单机）→ compose-ha（双机）→ Helm（K8s）。
 
+生产拓扑上坚持 **控制面/信令可编排、媒体面按网元对待**：K8s 混合架构下媒体默认外置或 `hostNetwork`，详见 [生产集群架构建议](/guide/cluster-architecture)。
+
 ## 深入阅读
 
 - [架构设计全文](https://github.com/gvos-io/gvos-core/blob/main/docs/02-architecture.md) —— 含状态权威矩阵与数据流细节
 - [状态权威与多副本](/architecture/state.md)
-- [生产环境网络规划](/guide/network-planning.md) · [Voice Agent 选型](/guide/voice-agents.md)
+- [生产集群架构建议](/guide/cluster-architecture.md) · [生产环境网络规划](/guide/network-planning.md) · [Voice Agent 选型](/guide/voice-agents.md)

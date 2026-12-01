@@ -26,6 +26,7 @@ function sidebar(section: string) {
               items: [
                 { text: '快速开始', link: '/guide/quick-start' },
                 { text: '部署形态', link: '/guide/deployment' },
+                { text: '生产集群架构建议', link: '/guide/cluster-architecture' },
               ],
             },
             {
@@ -93,6 +94,7 @@ function sidebarEn(section: string) {
               items: [
                 { text: 'Quick Start', link: '/en/guide/quick-start' },
                 { text: 'Deployment', link: '/en/guide/deployment' },
+                { text: 'Production Cluster Architecture', link: '/en/guide/cluster-architecture' },
               ],
             },
             {
@@ -190,6 +192,8 @@ export default defineConfig({
           ]},
           { text: '使用指南', items: [
             { text: '快速开始', link: '/guide/quick-start' },
+            { text: '部署形态', link: '/guide/deployment' },
+            { text: '生产集群架构建议', link: '/guide/cluster-architecture' },
             { text: '生产网络与接入', link: '/guide/network-planning' },
             { text: 'Voice Agent', link: '/guide/voice-agents' },
             { text: '运营与验收', link: '/guide/recording-compliance' },
@@ -256,6 +260,8 @@ export default defineConfig({
           ]},
           { text: 'Guide', items: [
             { text: 'Quick Start', link: '/en/guide/quick-start' },
+            { text: 'Deployment', link: '/en/guide/deployment' },
+            { text: 'Production Cluster Architecture', link: '/en/guide/cluster-architecture' },
             { text: 'Network & Access', link: '/en/guide/network-planning' },
             { text: 'Voice Agents', link: '/en/guide/voice-agents' },
             { text: 'Ops & Acceptance', link: '/en/guide/recording-compliance' },

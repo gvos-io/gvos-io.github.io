@@ -27,6 +27,19 @@ helm install gvos deploy/helm/gvos --set database.dsn=...
 
 The console [gvos-console](https://github.com/gvos-io/gvos-console) ships its own compose in `deploy/`: console-postgres + console-api (:8000) + console-web (:8088), talking to core via `GVOS_CORE_BASE_URL`.
 
+## How to Split a Production Cluster
+
+The form table answers “which YAML”; **how to split planes in production** is documented in [Production cluster architecture](/en/guide/cluster-architecture). Summary:
+
+| Decision | Recommendation |
+|---|---|
+| Default delivery | **compose-ha** + SIP LB + fixed/dedicated RTPengine |
+| K8s / Helm | Control plane + stateless signaling in-cluster; **media external by default** (or dedicated nodes with `hostNetwork`) |
+| Storage | PG / NATS / Redis as **external HA** — the chart does not ship a production DB |
+| Acceptance | Report signaling/billing and full-media concurrency **separately** |
+
+`deploy/k8s/04-rtpengine.yaml` is bench-oriented (ng control only, no real media exposure). Read topologies B/C in the cluster architecture guide before production media on Kubernetes.
+
 ## Multi-Replica Essentials
 
 Multi-replica gv-core is unblocked (Call-ID stickiness + Redis remote settlement). For production multi-replica:
@@ -45,7 +58,8 @@ Must be handled before going live (full checklist in the [operations manual](htt
 | Kernel | `net.core.rmem_default=4MB` | measured: 416KB loses packets at 200CPS |
 | Network | security groups open only necessary signaling/media/API ports | default exposure is too wide (e.g. Grafana 28080) |
 | TLS | certificates not distributed with the repo; self-sign or mount real ones | `openssl req -x509 -newkey rsa:2048 …` below |
-| K8s | RTPengine/Kamailio on hostNetwork + sysctl initContainer | host network performance and UDP buffer parameters |
+| K8s signaling | SIP LB must **not rewrite ports**; Kamailio **advertise** = LB/VIP; sysctl (e.g. `rmem`) via initContainer/node config | SIP self-describes addresses; Pod IPs are not enough |
+| K8s media | RTPengine on an **external host pool**, or DaemonSet + `hostNetwork` with 1:1 public ports; never ClusterIP-spray RTP | large UDP ranges + per-call stickiness do not fit the pod network |
 
 ```bash
 openssl req -x509 -newkey rsa:2048 -nodes -keyout kamailio-key.pem \
@@ -64,6 +78,7 @@ The admin API has built-in rate limiting (`GVOS_RATE_BURST` / `GVOS_RATE_RPS`, 0
 
 ## Further Reading
 
+- [Production cluster architecture](/en/guide/cluster-architecture) — compose-ha vs hybrid K8s, stickiness, anti-patterns, go-live checklist
 - [Production network planning](/en/guide/network-planning) — zoning, agent/Pipecat placement, firewall principles
 - [Capacity & media ports](/en/guide/capacity-media-ports) — signaling vs ~7,500 full-media ceiling
 - [Voice agent options](/en/guide/voice-agents) — Pipecat / LiveKit / FreeSWITCH

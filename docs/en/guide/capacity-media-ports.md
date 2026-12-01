@@ -55,7 +55,7 @@ steady CPS × mean duration(s) ≈ concurrency
 e.g. 50 CPS × 120s ≈ 6,000 concurrent (then check the port pool)
 ```
 
-Form selection: [Deployment](/en/guide/deployment).
+Form selection: [Deployment](/en/guide/deployment). How to split the media plane in a cluster: [Production cluster architecture](/en/guide/cluster-architecture).
 
 ## Firewall Must Match
 

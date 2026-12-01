@@ -114,8 +114,17 @@ Never register softphones or Pipecat workers straight to the carrier — that pu
 | Recording placement | [Recording & compliance](/en/guide/recording-compliance) |
 | How to choose | [Voice agent options](/en/guide/voice-agents) |
 
+## Alignment with Cluster Topology
+
+On **compose-ha**, the four zones usually map to DMZ hosts + Trust hosts. On **Kubernetes**, do not put carrier media and the ledger on one flat CNI. Prefer:
+
+- Edge Kamailio / RTPengine: DMZ host pool, or an edge node pool with `hostNetwork` (media)
+- gv-core / PG / Redis / NATS: Trust cluster or managed external services
+- Stickiness, anti-patterns, and go-live checks: [Production cluster architecture](/en/guide/cluster-architecture)
+
 ## Further Reading
 
 - [Deployment](/en/guide/deployment) — compose / HA / Helm and hardening
+- [Production cluster architecture](/en/guide/cluster-architecture) — hybrid K8s, external media, go-live checklist
 - [Operations manual](https://github.com/gvos-io/gvos-core/blob/main/docs/operations-manual.md)
 - [Architecture overview](/en/architecture/overview)

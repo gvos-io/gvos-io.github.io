@@ -30,8 +30,10 @@ Four planes, top to bottom: **management** (gvos-console + REST API) → **contr
 
 Go 1.21+, vendored dependencies; three deployment forms: docker-compose (single host) → compose-ha (two hosts) → Helm (K8s).
 
+In production, keep **control/signaling orchestratable and media treated as a network element**: under hybrid K8s, media stays external or on `hostNetwork` by default — see [Production cluster architecture](/en/guide/cluster-architecture).
+
 ## Further Reading
 
 - [Full architecture design](https://github.com/gvos-io/gvos-core/blob/main/docs/02-architecture.md) — state authority matrix and data-flow detail
 - [State Authority & Multi-Replica](/en/architecture/state.md)
-- [Network planning](/en/guide/network-planning.md) · [Voice agent options](/en/guide/voice-agents.md)
+- [Production cluster architecture](/en/guide/cluster-architecture.md) · [Network planning](/en/guide/network-planning.md) · [Voice agent options](/en/guide/voice-agents.md)

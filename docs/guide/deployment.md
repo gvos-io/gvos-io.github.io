@@ -27,6 +27,19 @@ helm install gvos deploy/helm/gvos --set database.dsn=...
 
 控制台 [gvos-console](https://github.com/gvos-io/gvos-console) 的 `deploy/` 自带 compose：console-postgres + console-api（:8000）+ console-web（:8088），经 `GVOS_CORE_BASE_URL` 对接 core。
 
+## 生产集群怎么切
+
+形态表只回答「用哪份 YAML」；**生产拓扑怎么拆平面**见专文 [生产集群架构建议](/guide/cluster-architecture)。摘要：
+
+| 决策 | 建议 |
+|---|---|
+| 当前主力交付 | **compose-ha** + SIP LB + 固定/独立 RTPengine |
+| K8s / Helm | 控制面 + 无状态信令进集群；**媒体默认外置**（或专用节点 `hostNetwork`） |
+| 存储 | PG / NATS / Redis **外置 HA**，不要指望 chart 内置生产库 |
+| 验收 | 信令/计费并发与满媒体并发 **分列**，禁止混报 |
+
+`deploy/k8s/04-rtpengine.yaml` 仅适合无真实媒体的 bench（只暴露 ng 控制口）；上生产媒体前先读集群架构文中的拓扑 B/C。
+
 ## 多副本要点
 
 gv-core 多副本已解禁（Call-ID 粘性 + Redis 远程结算）。生产多副本须：
@@ -45,7 +58,8 @@ gv-core 多副本已解禁（Call-ID 粘性 + Redis 远程结算）。生产多�
 | 内核 | `net.core.rmem_default=4MB` | 实测 416KB 在 200CPS 丢包 401 |
 | 网络 | 安全组只开信令/媒体/API 必要端口 | 默认暴露面过大（如 Grafana 28080） |
 | TLS | 证书不随仓库分发，部署时自签或挂正式证书 | `openssl req -x509 -newkey rsa:2048 …` 见下 |
-| K8s | RTPengine/Kamailio hostNetwork + sysctl initContainer | 宿主机网络性能与 UDP 缓冲参数 |
+| K8s 信令 | SIP LB **禁止端口改写**；Kamailio **advertise** = LB/VIP；sysctl（如 `rmem`）用 initContainer/节点配置 | SIP 自描述地址，不能靠 Pod IP |
+| K8s 媒体 | RTPengine **外置主机池**，或 DaemonSet + `hostNetwork` + 公网端口 1:1；勿用 ClusterIP 甩 RTP | 大段 UDP + 通话级粘滞，Pod 网不合适 |
 
 ```bash
 openssl req -x509 -newkey rsa:2048 -nodes -keyout kamailio-key.pem \
@@ -64,6 +78,7 @@ admin API 自带限流（`GVOS_RATE_BURST` / `GVOS_RATE_RPS`，0=关）；进一
 
 ## 深入阅读
 
+- [生产集群架构建议](/guide/cluster-architecture) —— compose-ha vs K8s 混合拓扑、粘性、反模式与上线清单
 - [生产环境网络规划](/guide/network-planning) —— 内外网分区、坐席/Pipecat 落位与开墙原则
 - [容量与媒体端口池](/guide/capacity-media-ports) —— 信令口径 vs 满媒体 7,500 通估算
 - [Voice Agent 选型](/guide/voice-agents) —— Pipecat / LiveKit / FreeSWITCH

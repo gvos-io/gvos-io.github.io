@@ -57,7 +57,7 @@ PORT_MAX = GVOS_RTPENGINE_PORT_MAX  # 默认 60000
 例：50 CPS × 120s ≈ 6,000 并发（再对端口池验算）
 ```
 
-形态选型仍见 [部署形态](/guide/deployment)。
+形态选型仍见 [部署形态](/guide/deployment)；集群怎么拆媒体面见 [生产集群架构建议](/guide/cluster-architecture)。
 
 ## 防火墙必须对齐
 
