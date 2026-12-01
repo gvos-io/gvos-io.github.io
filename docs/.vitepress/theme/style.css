@@ -286,25 +286,31 @@ body {
 
 .VPFeatures .container {
   max-width: 1152px !important;
+  margin: 0 auto !important;
 }
 
+/* grid + gap: avoid flex % widths that leave a blank third column */
 .VPFeatures .items {
+  display: grid !important;
+  grid-template-columns: 1fr;
   gap: 12px !important;
+  margin: 0 !important;
 }
 
 .VPFeatures .item {
   width: 100% !important;
+  padding: 0 !important;
 }
 
 @media (min-width: 640px) {
-  .VPFeatures .item {
-    width: calc(100% / 2) !important;
+  .VPFeatures .items {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (min-width: 960px) {
-  .VPFeatures .item {
-    width: calc(100% / 3) !important;
+  .VPFeatures .items {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
