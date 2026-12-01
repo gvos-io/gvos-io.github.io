@@ -74,7 +74,7 @@ bash scripts/demo-up.sh        # 拉起 12 服务完整栈 + 打一通计费电�
 | nats-1/2/3 | JetStream 事件总线 3 节点全互联 R3 |
 | kamailio | 信令边缘（SIP `:5060` / WSS `:4444`） |
 | rtpengine | 媒体转发（端口池 30k） |
-| minio | 演示用对象存储（录音归档） |
+| rustfs | 演示用对象存储（录音归档，S3 兼容） |
 | recording | 录音管道（pcap→MP3→OSS） |
 | demo-gw | SIPp UAS 演示网关（应答 INVITE） |
 

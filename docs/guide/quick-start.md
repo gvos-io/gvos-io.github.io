@@ -25,7 +25,7 @@ bash scripts/demo-up.sh
 
 > 人机界面在 [gvos-console](https://github.com/gvos-io/gvos-console)（运营台 + 租户台）——core 自 2026-11-28 起不再内嵌任何页面（ADR-0006）。
 
-演示栈包含 12 个服务：gv-core、postgres、redis、nats-1/2/3（JetStream R3）、kamailio、rtpengine、minio、recording、demo-gw。回收：`docker compose -p gvos down`。
+演示栈包含 12 个服务：gv-core、postgres、redis、nats-1/2/3（JetStream R3）、kamailio、rtpengine、rustfs、recording、demo-gw。录音对象存储走 RustFS（S3 兼容）；`--profile recording` 拉起。回收：`docker compose -p gvos down`。
 
 ### 验证计费闭环
 

@@ -25,7 +25,7 @@ The script, in order: checks Docker prerequisites → `docker compose -p gvos up
 
 > The human interface lives in [gvos-console](https://github.com/gvos-io/gvos-console) (ops console + tenant portal) — since 2026-11-28 core embeds no pages at all (ADR-0006).
 
-The demo stack runs 12 services: gv-core, postgres, redis, nats-1/2/3 (JetStream R3), kamailio, rtpengine, minio, recording, demo-gw. Teardown: `docker compose -p gvos down`.
+The demo stack runs 12 services: gv-core, postgres, redis, nats-1/2/3 (JetStream R3), kamailio, rtpengine, rustfs, recording, demo-gw. Recording object storage is RustFS (S3-compatible); enable with `--profile recording`. Teardown: `docker compose -p gvos down`.
 
 ### Verify the billing loop
 

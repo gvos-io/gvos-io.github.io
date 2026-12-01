@@ -74,7 +74,7 @@ What the script does — nothing proceeds until health checks pass:
 | nats-1/2/3 | JetStream event bus, 3-node full-mesh R3 |
 | kamailio | signaling edge (SIP `:5060` / WSS `:4444`) |
 | rtpengine | media relay (30k port pool) |
-| minio | demo object storage (recording archive) |
+| rustfs | demo object storage (recording archive, S3-compatible) |
 | recording | recording pipeline (pcap→MP3→OSS) |
 | demo-gw | SIPp UAS demo gateway (answers INVITEs) |
 
